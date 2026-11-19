@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/chixiaowll/slackctl/internal/slack"
+	"github.com/chixiaowll/slackeye/internal/slack"
 )
 
 // Workspace represents a stored workspace with credentials.

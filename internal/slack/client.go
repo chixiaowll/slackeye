@@ -52,13 +52,13 @@ type headerProfile struct {
 }
 
 func isDebug() bool {
-	return os.Getenv("SLACKCTL_DEBUG") != ""
+	return os.Getenv("SLACKEYE_DEBUG") != ""
 }
 
 // includeAttachments reports whether message attachment bodies should be
 // projected. Set by the --attachments flag.
 func includeAttachments() bool {
-	return os.Getenv("SLACKCTL_ATTACHMENTS") != ""
+	return os.Getenv("SLACKEYE_ATTACHMENTS") != ""
 }
 
 func debugLog(format string, args ...any) {
@@ -171,10 +171,10 @@ func (c *Client) refreshAuth() bool {
 	c.lastRefresh = time.Now()
 	fresh, err := c.refresher()
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "slackctl: credentials rejected and auto re-import failed: %v\n", err)
+		fmt.Fprintf(os.Stderr, "slackeye: credentials rejected and auto re-import failed: %v\n", err)
 		return false
 	}
-	fmt.Fprintln(os.Stderr, "slackctl: credentials rejected; re-imported fresh ones and retrying")
+	fmt.Fprintln(os.Stderr, "slackeye: credentials rejected; re-imported fresh ones and retrying")
 	if fresh.Source != c.auth.Source {
 		c.httpClient = newHTTPClient(fresh.Source)
 	}

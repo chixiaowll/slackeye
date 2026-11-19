@@ -1,4 +1,4 @@
-# slackctl
+# slackeye
 
 给 AI Agent(Claude Code 等)用的 Slack 命令行工具,Go 单二进制,以**你本人的登录态**操作 Slack。
 
@@ -18,7 +18,7 @@
 前提:装了 Go 1.25+,并且 Slack 桌面端(或浏览器里的 Slack)已登录。
 
 ```bash
-git clone https://github.com/chixiaowll/slackctl && cd slackctl
+git clone https://github.com/chixiaowll/slackeye && cd slackeye
 make setup
 ```
 
@@ -31,17 +31,17 @@ make setup
 ## 快速开始
 
 ```bash
-slackctl auth whoami             # 看已导入的工作区
-slackctl message unread          # 看未读
-slackctl message list general --limit 20
-slackctl search messages "部署 失败"
-slackctl listen --mentions-or-dms   # 实时看 @我 和私信
+slackeye auth whoami             # 看已导入的工作区
+slackeye message unread          # 看未读
+slackeye message list general --limit 20
+slackeye search messages "部署 失败"
+slackeye listen --mentions-or-dms   # 实时看 @我 和私信
 ```
 
 ## 命令
 
 ```
-slackctl
+slackeye
 ├── auth      whoami | test | add | import-desktop | import-chrome | import-brave
 │             | import-firefox | parse-curl | set-default | remove
 ├── message   get | list | unread | saved | send | edit | delete | react add|remove
@@ -81,7 +81,7 @@ slackctl
 长期运行时,只在非 0 退出时重启,遇到 `_auth_error` 先重新导入凭据:
 
 ```bash
-until slackctl listen >> events.jsonl; do
+until slackeye listen >> events.jsonl; do
   tail -n1 events.jsonl | grep -qE '"_(auth|connect)_error"' && break
   sleep 5
 done
@@ -94,7 +94,7 @@ done
 | `SLACK_TOKEN` | Slack token(xoxb- / xoxp- / xoxc-),优先级高于已存凭据 |
 | `SLACK_COOKIE_D` | 浏览器 cookie `d`(xoxc token 必需) |
 | `SLACK_WORKSPACE_URL` | 工作区 URL(浏览器凭据必需) |
-| `SLACKCTL_DEBUG` | 非空时打开调试日志 |
+| `SLACKEYE_DEBUG` | 非空时打开调试日志 |
 
 ## 凭据存储
 
@@ -102,7 +102,7 @@ done
 
 ## Agent skill
 
-`skills/slackctl/` 是给 Claude Code、Codex 等用的 skill,安装:
+`skills/slackeye/` 是给 Claude Code、Codex 等用的 skill,安装:
 
 ```bash
 bash scripts/install-skill.sh   # 装到 ~/.claude/skills 和 ~/.agents/skills

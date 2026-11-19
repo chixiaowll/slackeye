@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/chixiaowll/slackctl/internal/auth"
-	islack "github.com/chixiaowll/slackctl/internal/slack"
+	"github.com/chixiaowll/slackeye/internal/auth"
+	islack "github.com/chixiaowll/slackeye/internal/slack"
 	"github.com/spf13/cobra"
 )
 

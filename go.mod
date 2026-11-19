@@ -1,4 +1,4 @@
-module github.com/chixiaowll/slackctl
+module github.com/chixiaowll/slackeye
 
 go 1.25.0
 

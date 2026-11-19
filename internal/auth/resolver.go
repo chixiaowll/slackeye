@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/chixiaowll/slackctl/internal/slack"
+	"github.com/chixiaowll/slackeye/internal/slack"
 )
 
 // ResolveClient resolves a Slack API client from available credential sources.
@@ -55,7 +55,7 @@ func ResolveClient(workspaceSelector string) (*slack.Client, *Workspace, error) 
 	// 4. First run: nothing stored yet, so import from local apps.
 	if err := AutoImport(); err != nil {
 		return nil, nil, fmt.Errorf("no Slack credentials available (%v). Sign in to Slack Desktop or a browser, "+
-			"or run \"slackctl auth add\", or set SLACK_TOKEN", err)
+			"or run \"slackeye auth add\", or set SLACK_TOKEN", err)
 	}
 	ws, err = ResolveDefaultWorkspace()
 	if err != nil {
@@ -82,7 +82,7 @@ func AutoImport() error {
 			failures = append(failures, fmt.Sprintf("%s: %v", src, err))
 			continue
 		}
-		fmt.Fprintf(os.Stderr, "slackctl: imported %d workspace(s) from %s\n", len(workspaces), src)
+		fmt.Fprintf(os.Stderr, "slackeye: imported %d workspace(s) from %s\n", len(workspaces), src)
 		return nil
 	}
 	return fmt.Errorf("tried %s", strings.Join(failures, "; "))
@@ -109,7 +109,7 @@ func ResolveEnterpriseClient() (*slack.Client, *Workspace, error) {
 func clientFor(ws *Workspace) (*slack.Client, *Workspace, error) {
 	if HasUnresolvedSecret(ws) {
 		return nil, nil, fmt.Errorf("credentials for %s are stored in the macOS Keychain (service %q) by agent-slack and could not be read; "+
-			"allow Keychain access, or re-import with \"slackctl auth import-desktop\"", ws.WorkspaceURL, keychainService)
+			"allow Keychain access, or re-import with \"slackeye auth import-desktop\"", ws.WorkspaceURL, keychainService)
 	}
 	c := slack.NewClient(ws.Auth, ws.WorkspaceURL)
 	c.SetAuthRefresher(refresherFor(*ws))

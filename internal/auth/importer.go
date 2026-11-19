@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net/url"
 
-	"github.com/chixiaowll/slackctl/internal/slack"
+	"github.com/chixiaowll/slackeye/internal/slack"
 )
 
 // extractFrom pulls the d cookie and team tokens from one local source.

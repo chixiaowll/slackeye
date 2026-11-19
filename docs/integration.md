@@ -1,14 +1,14 @@
-# 对接说明:用 `slackctl listen` 实时接收 Slack 事件
+# 对接说明:用 `slackeye listen` 实时接收 Slack 事件
 
-给要接入 Slack 实时事件的程序(例如 CC Desk)看。slackctl 负责「连上 Slack、收事件、过滤、输出」;收到之后怎么处理(通知、收件箱、唤醒会话)由接入方决定。
+给要接入 Slack 实时事件的程序(例如 CC Desk)看。slackeye 负责「连上 Slack、收事件、过滤、输出」;收到之后怎么处理(通知、收件箱、唤醒会话)由接入方决定。
 
 ## 安装与凭据
 
 ```bash
-git clone https://github.com/chixiaowll/slackctl && cd slackctl && make setup
+git clone https://github.com/chixiaowll/slackeye && cd slackeye && make setup
 ```
 
-- 二进制装在 `~/.local/bin/slackctl`。接入方启动它时**不要依赖 PATH**(GUI 应用的 PATH 通常不含 `~/.local/bin`),用绝对路径,或先用 `command -v slackctl` 找。
+- 二进制装在 `~/.local/bin/slackeye`。接入方启动它时**不要依赖 PATH**(GUI 应用的 PATH 通常不含 `~/.local/bin`),用绝对路径,或先用 `command -v slackeye` 找。
 - 凭据自动管理:首次使用自动从 Slack 桌面端 / Chrome / Brave / Firefox 导入;token 失效时自动重新导入并重试。重新导入时 macOS 最多弹一次钥匙串授权(用户点过「始终允许」后不再弹)。
 - **Enterprise Grid**:组织级 URL(`*.enterprise.slack.com`)不能做实时监听。要用组织下的成员工作区,本机默认已设为 `https://myteam.slack.com`(用户 `U0123SELF`,能看到 org 级频道与私信)。需要显式指定时加 `--workspace myteam`。
 
@@ -17,19 +17,19 @@ git clone https://github.com/chixiaowll/slackctl && cd slackctl && make setup
 **A. 直接读 stdout(推荐给常驻 App)**:接入方自己 spawn 进程,逐行读 stdout,每行一个 JSON。
 
 ```bash
-slackctl listen --mentions-or-dms
+slackeye listen --mentions-or-dms
 ```
 
 **B. `--exec` 回调(适合脚本 / 不想写解析的场景)**:每输出一行就执行一次命令,行内容在 stdin,常用字段在环境变量。
 
 ```bash
-slackctl listen --mentions-or-dms \
+slackeye listen --mentions-or-dms \
   --exec '~/.cc-desk/bin/ccdesk notify "Slack: $SLACK_USER" "$SLACK_TEXT" --link "$SLACK_PERMALINK"'
 ```
 
 - 命令用 `/bin/sh -c` 执行,按事件顺序**逐条串行**,不阻塞监听;排队上限 256 条,超出丢弃并在 stderr 记录。
 - `--exec-timeout`(默认 `1m`)超时会杀掉整个进程组。
-- 命令自己的 stdout/stderr 都写到 slackctl 的 stderr,slackctl 的 stdout 始终只有 JSON。
+- 命令自己的 stdout/stderr 都写到 slackeye 的 stderr,slackeye 的 stdout 始终只有 JSON。
 - **控制行也会触发 `--exec`**(见下),回调里用 `$SLACK_EVENT_TYPE` 区分。
 - 环境变量:`SLACK_EVENT_TYPE` `SLACK_SUBTYPE` `SLACK_CHANNEL` `SLACK_USER` `SLACK_USER_NAME` `SLACK_CHANNEL_NAME` `SLACK_TS` `SLACK_THREAD_TS` `SLACK_TEXT` `SLACK_TEXT_PLAIN` `SLACK_PERMALINK` `SLACK_FILE_COUNT` `SLACK_FILE_PATHS`(已下载文件的本地路径,换行分隔) `SLACK_IS_DM` `SLACK_IS_MENTION` `SLACK_FROM_SELF` `SLACK_ERROR`(布尔值是 `true` / `false`)。
 
@@ -81,13 +81,13 @@ slackctl listen --mentions-or-dms \
 | `type` | 含义 | 接入方建议 |
 |---|---|---|
 | `_connected` | 首次连上,带 `self`(我的 ID、名字、工作区) | 标记「Slack 实时:在线」 |
-| `_reconnected` | 断线后重连成功;断线期间的消息**不会补发** | 需要的话用 `slackctl message list <channel>` 回填 |
+| `_reconnected` | 断线后重连成功;断线期间的消息**不会补发** | 需要的话用 `slackeye message list <channel>` 回填 |
 | `_auth_error` | 凭据失效,且自动重新导入也失败;随后进程以非 0 退出 | 提醒用户登录 Slack 桌面端后重启,**不要自动无限重启** |
 | `_connect_error` | Slack 拒绝连接且重试无用(如用了组织级 URL);随后非 0 退出 | 提示配置问题,不要重启 |
 
 ## 升级二进制
 
-`make setup` / `make install` 用「写临时文件再 `mv` 替换」安装,正在运行的 `listen` 不受影响,但**要重启 `listen` 才会用上新版本**。不要用 `cp` 直接覆盖 `~/.local/bin/slackctl`:macOS 上覆盖正在运行的二进制后,新启动的进程会因代码签名失效被 SIGKILL(退出码 137)。
+`make setup` / `make install` 用「写临时文件再 `mv` 替换」安装,正在运行的 `listen` 不受影响,但**要重启 `listen` 才会用上新版本**。不要用 `cp` 直接覆盖 `~/.local/bin/slackeye`:macOS 上覆盖正在运行的二进制后,新启动的进程会因代码签名失效被 SIGKILL(退出码 137)。
 
 ## 进程生命周期
 
@@ -98,10 +98,10 @@ slackctl listen --mentions-or-dms \
 
 ## 文件的注意事项
 
-- `url_private` 需要登录态,接入方直接请求会拿到 Slack 登录页;要看文件请用 `--download-dir`,或 `slackctl file download <id>`。
+- `url_private` 需要登录态,接入方直接请求会拿到 Slack 登录页;要看文件请用 `--download-dir`,或 `slackeye file download <id>`。
 - 下载在输出前同步完成,大文件会让该行晚到;上限默认 20MB。
 - 下载目录不会自动清理,由接入方决定保留策略。
-- 凭据失效时 Slack 会返回 HTML 登录页,slackctl 会识别并在 `error` 里提示,不会把它存成图片。
+- 凭据失效时 Slack 会返回 HTML 登录页,slackeye 会识别并在 `error` 里提示,不会把它存成图片。
 
 ## 已验证(2026-11-19,本机)
 

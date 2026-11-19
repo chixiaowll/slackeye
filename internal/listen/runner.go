@@ -15,7 +15,7 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/chixiaowll/slackctl/internal/slack"
+	"github.com/chixiaowll/slackeye/internal/slack"
 )
 
 const (
@@ -452,7 +452,7 @@ func Permalink(workspaceURL string, rec Record) string {
 }
 
 func (l *Listener) logf(format string, args ...any) {
-	fmt.Fprintf(l.log, "[slackctl listen] %s "+format+"\n",
+	fmt.Fprintf(l.log, "[slackeye listen] %s "+format+"\n",
 		append([]any{time.Now().Format(time.RFC3339)}, args...)...)
 }
 

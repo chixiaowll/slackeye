@@ -92,7 +92,7 @@ func TestParseMessageProjectsBotUsername(t *testing.T) {
 }
 
 func TestParseMessageOmitsAttachmentsByDefault(t *testing.T) {
-	t.Setenv("SLACKCTL_ATTACHMENTS", "")
+	t.Setenv("SLACKEYE_ATTACHMENTS", "")
 
 	msg := map[string]any{
 		"ts":   "123.456",
@@ -117,7 +117,7 @@ func TestParseMessageOmitsAttachmentsByDefault(t *testing.T) {
 }
 
 func TestParseMessageProjectsAttachmentTitleAndText(t *testing.T) {
-	t.Setenv("SLACKCTL_ATTACHMENTS", "1")
+	t.Setenv("SLACKEYE_ATTACHMENTS", "1")
 
 	msg := map[string]any{
 		"ts":   "123.456",
@@ -157,7 +157,7 @@ func TestParseMessageProjectsAttachmentTitleAndText(t *testing.T) {
 }
 
 func TestParseMessageSkipsContentlessAttachments(t *testing.T) {
-	t.Setenv("SLACKCTL_ATTACHMENTS", "1")
+	t.Setenv("SLACKEYE_ATTACHMENTS", "1")
 
 	// Link unfurls carry their content in attachments[].blocks and have no
 	// title/text, so they must not project as empty objects.

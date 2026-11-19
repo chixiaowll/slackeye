@@ -17,15 +17,15 @@ var (
 
 func NewRootCmd() *cobra.Command {
 	root := &cobra.Command{
-		Use:     "slackctl",
+		Use:     "slackeye",
 		Short:   "Slack automation CLI for AI agents",
 		Version: version,
 		PersistentPreRun: func(cmd *cobra.Command, args []string) {
 			if verboseFlag {
-				os.Setenv("SLACKCTL_DEBUG", "1")
+				os.Setenv("SLACKEYE_DEBUG", "1")
 			}
 			if attachmentsFlag {
-				os.Setenv("SLACKCTL_ATTACHMENTS", "1")
+				os.Setenv("SLACKEYE_ATTACHMENTS", "1")
 			}
 		},
 	}

@@ -29,7 +29,7 @@ type BrowserTeam struct {
 }
 
 func debugAuth(format string, args ...any) {
-	if os.Getenv("SLACKCTL_DEBUG") != "" {
+	if os.Getenv("SLACKEYE_DEBUG") != "" {
 		log.Printf("[DEBUG] "+format, args...)
 	}
 }
@@ -249,7 +249,7 @@ func extractFromChromeAppleScript() *ChromeExtracted {
 		fmt.Fprintf(os.Stderr, "Note: AppleScript fallback failed. If Chrome DB method also failed,\n"+
 			"grant Automation permission in: System Settings → Privacy & Security → Automation\n"+
 			"  → allow your terminal to control Google Chrome.\n"+
-			"Or use: slackctl auth import-desktop / slackctl auth parse-curl\n")
+			"Or use: slackeye auth import-desktop / slackeye auth parse-curl\n")
 		return nil
 	}
 	if !strings.HasPrefix(cookie, "xoxd-") {

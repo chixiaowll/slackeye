@@ -1,5 +1,5 @@
 ---
-name: slackctl
+name: slackeye
 description: |
   Slack automation CLI for AI agents. Use when:
   - Reading a Slack message or thread (given a URL or channel+ts)
@@ -20,19 +20,19 @@ description: |
   Triggers: "slack message", "slack thread", "slack URL", "read slack", "reply on slack", "search slack", "channel history", "recent messages", "mark as read", "unread messages", "unread", "what did I miss", "saved messages", "saved for later", "later list", "upload file", "send image", "download file", "slack file", "attach file", "listen", "watch slack", "wait for a reply", "notify me when"
 ---
 
-# Slack automation with `slackctl`
+# Slack automation with `slackeye`
 
-`slackctl` is a single-binary CLI on `$PATH`. Invoke directly (e.g. `slackctl user get @alice`).
+`slackeye` is a single-binary CLI on `$PATH`. Invoke directly (e.g. `slackeye user get @alice`).
 
 ## Installation
 
-If `slackctl` is not found on `$PATH`, install it (requires Go 1.25+):
+If `slackeye` is not found on `$PATH`, install it (requires Go 1.25+):
 
 ```bash
-go install github.com/chixiaowll/slackctl/cmd/slackctl@latest
+go install github.com/chixiaowll/slackeye/cmd/slackeye@latest
 ```
 
-Or download an archive from the [releases page](https://github.com/chixiaowll/slackctl/releases) and put `slackctl` on your `PATH`.
+Or download an archive from the [releases page](https://github.com/chixiaowll/slackeye/releases) and put `slackeye` on your `PATH`.
 
 ## CRITICAL: Bash command formatting rules
 
@@ -41,8 +41,8 @@ Claude Code's permission checker has security heuristics that force manual appro
 1. **No `#` anywhere in the command string.** Use bare channel names (`general` not `#general`).
 2. **No `''` (consecutive single quotes) or `""` (consecutive double quotes).** Triggers "potential obfuscation" check.
 3. **Only `| jq` for filtering — no python3, no other commands.** `jq` with single-quote-only expressions (no `"` inside) is safe:
-   - RIGHT: `slackctl search messages "query" | jq '.messages[] | .ts'`
-4. **No `||` or `&&` chains.** Run multiple slackctl commands as separate Bash tool calls.
+   - RIGHT: `slackeye search messages "query" | jq '.messages[] | .ts'`
+4. **No `||` or `&&` chains.** Run multiple slackeye commands as separate Bash tool calls.
 5. **No file redirects (`>`, `>>`).** Process JSON output directly, don't write to files.
 
 ## Quick start (auth)
@@ -71,22 +71,22 @@ If credentials aren't available, run one of:
 - Slack Desktop import (macOS/Linux/Windows):
 
 ```bash
-slackctl auth import-desktop
-slackctl auth test
+slackeye auth import-desktop
+slackeye auth test
 ```
 
 - Firefox fallback (macOS/Linux/Windows):
 
 ```bash
-slackctl auth import-firefox
-slackctl auth test
+slackeye auth import-firefox
+slackeye auth test
 ```
 
 - Chrome fallback (macOS/Linux/Windows):
 
 ```bash
-slackctl auth import-chrome
-slackctl auth test
+slackeye auth import-chrome
+slackeye auth test
 ```
 
 - Or set env vars:
@@ -95,20 +95,20 @@ slackctl auth test
 export SLACK_TOKEN="xoxc-..."
 export SLACK_COOKIE_D="xoxd-..."
 export SLACK_WORKSPACE_URL="https://myteam.slack.com"
-slackctl auth test
+slackeye auth test
 ```
 
 - Or add manually:
 
 ```bash
-slackctl auth add --workspace-url https://myteam.slack.com --xoxc xoxc-... --xoxd xoxd-...
-slackctl auth test
+slackeye auth add --workspace-url https://myteam.slack.com --xoxc xoxc-... --xoxd xoxd-...
+slackeye auth test
 ```
 
 Check configured workspaces:
 
 ```bash
-slackctl auth whoami
+slackeye auth whoami
 ```
 
 ## Canonical workflow (given a Slack message URL)
@@ -116,21 +116,21 @@ slackctl auth whoami
 1. Fetch a single message:
 
 ```bash
-slackctl message get "https://workspace.slack.com/archives/C123/p1700000000000000"
+slackeye message get "https://workspace.slack.com/archives/C123/p1700000000000000"
 ```
 
 2. If you need the full thread:
 
 ```bash
-slackctl message list "https://workspace.slack.com/archives/C123/p1700000000000000" --thread-ts 1700000000.000000
+slackeye message list "https://workspace.slack.com/archives/C123/p1700000000000000" --thread-ts 1700000000.000000
 ```
 
 ## Browse recent channel messages
 
 ```bash
-slackctl message list "general" --limit 20
-slackctl message list "C0123ABC" --limit 10
-slackctl --attachments message list "general" --limit 20
+slackeye message list "general" --limit 20
+slackeye message list "C0123ABC" --limit 10
+slackeye --attachments message list "general" --limit 20
 ```
 
 `--attachments` is off by default. Pass it when the message body lives in
@@ -141,19 +141,19 @@ attachments rather than `text`.
 List all channels with unread messages:
 
 ```bash
-slackctl message unread --limit 20
+slackeye message unread --limit 20
 ```
 
 Also fetch the actual unread message content:
 
 ```bash
-slackctl message unread --fetch --max-per-channel 5
+slackeye message unread --fetch --max-per-channel 5
 ```
 
 Note: For Enterprise Grid, use `--workspace` with the enterprise URL for unread counts:
 
 ```bash
-slackctl message unread --workspace myorg --fetch
+slackeye message unread --workspace myorg --fetch
 ```
 
 ## Get saved-for-later messages (Later)
@@ -161,19 +161,19 @@ slackctl message unread --workspace myorg --fetch
 List the user's saved messages (Slack's "Later" list):
 
 ```bash
-slackctl message saved --limit 20
+slackeye message saved --limit 20
 ```
 
 Also fetch the actual saved message content:
 
 ```bash
-slackctl message saved --fetch
+slackeye message saved --fetch
 ```
 
 Filter by state (`saved` = in progress, `completed`, `archived`; default is all):
 
 ```bash
-slackctl message saved --filter saved --fetch
+slackeye message saved --filter saved --fetch
 ```
 
 For Enterprise Grid, the enterprise workspace is used automatically when needed.
@@ -181,13 +181,13 @@ For Enterprise Grid, the enterprise workspace is used automatically when needed.
 ## Send, edit, delete, or react
 
 ```bash
-slackctl message send "general" "here is the report"
-slackctl message send U01AAAA "hello via DM"
-slackctl message send "general" "threaded reply" --thread-ts 1700000000.000000
-slackctl message edit "general" 1700000000.000000 "updated text"
-slackctl message delete "general" 1700000000.000000
-slackctl message react add "general" 1700000000.000000 "eyes"
-slackctl message react remove "general" 1700000000.000000 "eyes"
+slackeye message send "general" "here is the report"
+slackeye message send U01AAAA "hello via DM"
+slackeye message send "general" "threaded reply" --thread-ts 1700000000.000000
+slackeye message edit "general" 1700000000.000000 "updated text"
+slackeye message delete "general" 1700000000.000000
+slackeye message react add "general" 1700000000.000000 "eyes"
+slackeye message react remove "general" 1700000000.000000 "eyes"
 ```
 
 Send to a user ID opens a DM automatically.
@@ -195,11 +195,11 @@ Send to a user ID opens a DM automatically.
 ## List channels + create/invite
 
 ```bash
-slackctl channel list
-slackctl channel list --limit 50
-slackctl channel new "incident-war-room"
-slackctl channel new "incident-leads" --private
-slackctl channel invite "incident-war-room" "U01AAAA,U02BBBB"
+slackeye channel list
+slackeye channel list --limit 50
+slackeye channel new "incident-war-room"
+slackeye channel new "incident-leads" --private
+slackeye channel invite "incident-war-room" "U01AAAA,U02BBBB"
 ```
 
 ## Files (upload, download, list, info, delete)
@@ -207,44 +207,44 @@ slackctl channel invite "incident-war-room" "U01AAAA,U02BBBB"
 Upload a file to a channel or thread:
 
 ```bash
-slackctl file upload ./report.pdf "general" --title "Weekly Report" --message "Here is this week's report"
-slackctl file upload ./screenshot.png "general" --thread-ts 1700000000.000000
-slackctl file upload ./photo.jpg U01AAAA --message "Check this out"
+slackeye file upload ./report.pdf "general" --title "Weekly Report" --message "Here is this week's report"
+slackeye file upload ./screenshot.png "general" --thread-ts 1700000000.000000
+slackeye file upload ./photo.jpg U01AAAA --message "Check this out"
 ```
 
 Upload from stdin (pipe):
 
 ```bash
-cat output.log | slackctl file upload - "general" --filename "build.log" --title "Build Log"
+cat output.log | slackeye file upload - "general" --filename "build.log" --title "Build Log"
 ```
 
 Download a file:
 
 ```bash
-slackctl file download F0123ABCDEF --output ./downloaded.png
-slackctl file download F0123ABCDEF --url-only
+slackeye file download F0123ABCDEF --output ./downloaded.png
+slackeye file download F0123ABCDEF --url-only
 ```
 
 List, inspect, delete files:
 
 ```bash
-slackctl file list --channel "general" --limit 10
-slackctl file list --types images --limit 20
-slackctl file info F0123ABCDEF
-slackctl file delete F0123ABCDEF
+slackeye file list --channel "general" --limit 10
+slackeye file list --types images --limit 20
+slackeye file info F0123ABCDEF
+slackeye file delete F0123ABCDEF
 ```
 
 ## Search (messages + files)
 
 ```bash
-slackctl search messages "deploy failed" --limit 10
-slackctl search files "report" --limit 5
+slackeye search messages "deploy failed" --limit 10
+slackeye search files "report" --limit 5
 ```
 
 ## Mark as read
 
 ```bash
-slackctl channel mark "general" 1700000000.000000
+slackeye channel mark "general" 1700000000.000000
 ```
 
 ## Canvas
@@ -252,36 +252,36 @@ slackctl channel mark "general" 1700000000.000000
 Fetch a Slack canvas and convert to Markdown:
 
 ```bash
-slackctl canvas get "https://workspace.slack.com/docs/T123/F456"
-slackctl canvas get F0123ABCDEF
+slackeye canvas get "https://workspace.slack.com/docs/T123/F456"
+slackeye canvas get F0123ABCDEF
 ```
 
 ## Users
 
 ```bash
-slackctl user list --limit 100
-slackctl user get "@alice"
-slackctl user get U01AAAA
+slackeye user list --limit 100
+slackeye user get "@alice"
+slackeye user get U01AAAA
 ```
 
 ## Listen for new messages (real time)
 
-`slackctl listen` holds a websocket open and prints one JSON object per line as
+`slackeye listen` holds a websocket open and prints one JSON object per line as
 events arrive. It never exits on its own, so it is a **background** task:
 
 1. Start it with your harness's background mode (Claude Code: Bash with
    `run_in_background: true`), using the narrowest flags for the goal:
 
 ```bash
-slackctl listen --mentions-or-dms
+slackeye listen --mentions-or-dms
 ```
 
    - Someone pinging or DMing you: `--mentions-or-dms`
-   - Replies in one thread: plain `slackctl listen`, then match `channel` and
+   - Replies in one thread: plain `slackeye listen`, then match `channel` and
      `thread_ts` with `jq --arg` (keeps the command free of double quotes):
 
 ```bash
-slackctl listen | jq -c --unbuffered --arg ts 1700000000.000100 'select(.thread_ts==$ts)'
+slackeye listen | jq -c --unbuffered --arg ts 1700000000.000100 'select(.thread_ts==$ts)'
 ```
 
 2. Ready when the first line is `{"type":"_connected",...}`; `self.id` is your
@@ -289,8 +289,8 @@ slackctl listen | jq -c --unbuffered --arg ts 1700000000.000100 'select(.thread_
 3. Handle control lines:
    - `_reconnected`: events during the gap are not replayed. Backfill with
      `message list` (thread: `--thread-ts`) or `message unread --fetch`.
-   - `_auth_error`: the process has exited. Run `slackctl auth import-desktop`
-     (or another `auth import-*`), `slackctl auth test`, then start again.
+   - `_auth_error`: the process has exited. Run `slackeye auth import-desktop`
+     (or another `auth import-*`), `slackeye auth test`, then start again.
    - `_connect_error`: the process has exited and retrying will not help
      (Enterprise Grid org-level sessions are not supported). Fall back to
      polling with `message list` / `message unread`.
@@ -309,8 +309,8 @@ line shapes: [output.md](references/output.md#listen-shapes).
 If you have multiple workspaces, pass `--workspace` to disambiguate:
 
 ```bash
-slackctl message list "general" --workspace "myteam" --limit 10
-slackctl auth set-default https://myteam.slack.com
+slackeye message list "general" --workspace "myteam" --limit 10
+slackeye auth set-default https://myteam.slack.com
 ```
 
 ## All output is JSON
@@ -318,8 +318,8 @@ slackctl auth set-default https://myteam.slack.com
 All commands output JSON to stdout (`listen`: one JSON object per line). Use `| jq` for filtering:
 
 ```bash
-slackctl user get U01AAAA | jq '.email'
-slackctl message list "general" --limit 5 | jq '.[].text'
+slackeye user get U01AAAA | jq '.email'
+slackeye message list "general" --limit 5 | jq '.[].text'
 ```
 
 ## References

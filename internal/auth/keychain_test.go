@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chixiaowll/slackctl/internal/slack"
+	"github.com/chixiaowll/slackeye/internal/slack"
 )
 
 // stubKeychain replaces the Keychain with an in-memory map and clears the

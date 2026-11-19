@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/chixiaowll/slackctl/internal/auth"
-	"github.com/chixiaowll/slackctl/internal/slack"
+	"github.com/chixiaowll/slackeye/internal/auth"
+	"github.com/chixiaowll/slackeye/internal/slack"
 	"github.com/spf13/cobra"
 )
 

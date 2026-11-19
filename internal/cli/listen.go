@@ -10,8 +10,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/chixiaowll/slackctl/internal/auth"
-	"github.com/chixiaowll/slackctl/internal/listen"
+	"github.com/chixiaowll/slackeye/internal/auth"
+	"github.com/chixiaowll/slackeye/internal/listen"
 )
 
 func newListenCmd() *cobra.Command {
@@ -58,7 +58,7 @@ SLACK_USER_NAME, SLACK_CHANNEL_NAME, SLACK_FILE_COUNT, SLACK_FILE_PATHS
 SLACK_IS_MENTION, SLACK_FROM_SELF, SLACK_ERROR. The command's output goes to
 stderr; stdout stays JSON Lines. Example:
 
-  slackctl listen --mentions-or-dms --exec 'ccdesk notify "Slack" "$SLACK_TEXT" --link "$SLACK_PERMALINK"'`,
+  slackeye listen --mentions-or-dms --exec 'ccdesk notify "Slack" "$SLACK_TEXT" --link "$SLACK_PERMALINK"'`,
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {

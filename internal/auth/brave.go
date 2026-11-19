@@ -104,7 +104,7 @@ func extractFromBraveAppleScript() *BraveExtracted {
 		fmt.Fprintf(os.Stderr, "Error: cannot control Brave via AppleScript.\n"+
 			"Grant permission in: System Settings → Privacy & Security → Automation\n"+
 			"  → allow your terminal to control Brave Browser.\n"+
-			"Or use: slackctl auth import-desktop / slackctl auth parse-curl\n")
+			"Or use: slackeye auth import-desktop / slackeye auth parse-curl\n")
 		return nil
 	}
 	teams := parseTeamsJSON(teamsRaw)

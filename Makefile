@@ -1,6 +1,6 @@
-BINARY := slackctl
+BINARY := slackeye
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
-LDFLAGS := -s -w -X github.com/chixiaowll/slackctl/internal/cli.version=$(VERSION)
+LDFLAGS := -s -w -X github.com/chixiaowll/slackeye/internal/cli.version=$(VERSION)
 DIST := dist
 BINDIR ?= $(HOME)/.local/bin
 
@@ -14,7 +14,7 @@ setup:
 	BINDIR=$(BINDIR) bash scripts/setup.sh
 
 build:
-	CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o $(BINARY) ./cmd/slackctl/
+	CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o $(BINARY) ./cmd/slackeye/
 
 install: build
 	@# 先拷到临时文件再 mv 原子替换:直接 cp 覆盖正在运行的二进制,
@@ -26,7 +26,7 @@ uninstall:
 	rm -f $(BINDIR)/$(BINARY)
 
 # Cross-compile a binary for every platform in $(PLATFORMS) into $(DIST)/.
-# Windows builds get a .exe suffix; each binary is named slackctl_<os>_<arch>.
+# Windows builds get a .exe suffix; each binary is named slackeye_<os>_<arch>.
 cross:
 	@rm -rf $(DIST) && mkdir -p $(DIST)
 	@for platform in $(PLATFORMS); do \
@@ -35,7 +35,7 @@ cross:
 		out=$(DIST)/$(BINARY)_$${os}_$${arch}$$ext; \
 		echo "building $$out"; \
 		CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch \
-			go build -ldflags "$(LDFLAGS)" -o $$out ./cmd/slackctl/ || exit 1; \
+			go build -ldflags "$(LDFLAGS)" -o $$out ./cmd/slackeye/ || exit 1; \
 	done
 	@echo "done -> $(DIST)/"
 

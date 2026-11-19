@@ -53,7 +53,7 @@ func (e *Executor) Submit(line []byte) {
 	select {
 	case e.queue <- cp:
 	default:
-		fmt.Fprintf(e.log, "[slackctl listen] exec queue full, dropped: %.120s\n", cp)
+		fmt.Fprintf(e.log, "[slackeye listen] exec queue full, dropped: %.120s\n", cp)
 	}
 }
 
@@ -90,7 +90,7 @@ func (e *Executor) run(line []byte) {
 		if ctx.Err() == context.DeadlineExceeded {
 			err = fmt.Errorf("timed out after %s", e.timeout)
 		}
-		fmt.Fprintf(e.log, "[slackctl listen] exec failed: %v\n", err)
+		fmt.Fprintf(e.log, "[slackeye listen] exec failed: %v\n", err)
 	}
 }
 

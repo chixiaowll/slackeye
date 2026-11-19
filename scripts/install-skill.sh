@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SRC="${ROOT}/skills/slackctl"
+SRC="${ROOT}/skills/slackeye"
 
 if [[ ! -d "${SRC}" ]]; then
   echo "Skill source not found: ${SRC}" >&2
@@ -11,7 +11,7 @@ fi
 
 install_one() {
   local dest_root="$1"
-  local dest="${dest_root}/slackctl"
+  local dest="${dest_root}/slackeye"
 
   mkdir -p "${dest_root}"
 

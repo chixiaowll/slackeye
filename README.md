@@ -65,6 +65,7 @@ slackeye
 | `--mentions-or-dms` | `false` | 只输出私信、群私聊,以及精确 @你 的消息 |
 | `--include-bots` | `true` | 是否包含 bot 消息 |
 | `--all-subtypes` | `false` | 同时输出编辑、删除、进出频道等子类型 |
+| `--include-self` | `false` | 配合 `--mentions-or-dms`,也输出你自己在频道 / 线程里的消息,便于跟踪你的回复 |
 | `--resolve-names` | `true` | 附加 `user_name` / `channel_name` / `text_plain`(提及和链接换成可读文字) |
 | `--download-dir` | — | 自动下载消息里的图片 / 文件到该目录,`files[].path` 给出本地路径 |
 | `--max-download-size` | `20MB` | 超过的不下载,`files[].error` 说明原因 |

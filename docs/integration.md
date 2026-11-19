@@ -43,6 +43,7 @@ slackeye listen --mentions-or-dms \
 | `--all-subtypes` | `false` | 是否包含编辑、删除、进出频道等 |
 | `--download-dir` | 空 | 设置后,带文件的消息**先下载再输出**,`files[].path` 是本地路径;文件名为 `<文件ID>-<原名>`,已下载的不重复下载 |
 | `--max-download-size` | `20971520`(20MB) | 超过的不下载,`files[].error` 说明原因 |
+| `--include-self` | `false` | 配合 `--mentions-or-dms`:**你自己在频道 / 线程里发的消息也输出**(`from_self: true`)。私信里你的消息本来就会输出 |
 | `--resolve-names` | `true` | 是否附加 `user_name` / `channel_name` / `text_plain`(每个 ID 只查一次并缓存) |
 
 过滤都在本地做,Slack 仍会推送账号能看到的全部事件。
@@ -95,6 +96,20 @@ slackeye listen --mentions-or-dms \
 - `SIGINT` / `SIGTERM`:干净退出,退出码 0;`--exec` 已排队的命令会执行完再退出。
 - 非 0 退出:看最后一行是不是 `_auth_error` / `_connect_error`;都不是(例如 stdout 写失败)时可以延迟几秒后重启。
 - 只读:不会发消息、标已读或加 reaction。
+
+## 完整上下文:你自己的回复与历史回填
+
+实时流只是「提醒」,不是完整的对话记录:
+
+- **你自己的回复**:私信里你发的消息一直会输出(`from_self: true`);频道 / 线程里你的回复要加 `--include-self` 才输出。接入方别丢掉 `from_self` 的消息——它们是对话的一半,也可以用来把这条对话标成「已回复」。
+- **漏掉的部分**:接入方没运行、断线期间的消息不会补发。
+- **给 AI 处理前请回填**:用下面的命令从 Slack 直接拉这段对话的完整历史,输出里每条带 `user_name` 和 `from_self`(你发的为 `true`),能分清谁说了什么:
+
+```bash
+slackeye message list <channel>  --limit 30                      # 私信 / 频道最近消息
+slackeye message list <channel> --thread-ts <thread_ts> --limit 50 # 某个线程
+slackeye message get <permalink>                                  # 单条
+```
 
 ## 文件的注意事项
 

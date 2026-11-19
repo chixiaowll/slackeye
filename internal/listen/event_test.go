@@ -261,3 +261,23 @@ func TestApplyMessageDeletedKeepsDeletedMessageTimestamp(t *testing.T) {
 		t.Fatalf("want removed message content and deletion event_ts, got %+v", rec)
 	}
 }
+
+func TestIncludeSelf_KeepsOwnChannelReplies(t *testing.T) {
+	ownThreadReply := mustParse(t, `{"type":"message","channel":"C1","user":"`+self+`","text":"我看下","ts":"2.0","thread_ts":"1.0"}`)
+	otherChatter := mustParse(t, `{"type":"message","channel":"C1","user":"U9","text":"unrelated","ts":"3.0"}`)
+
+	f := baseFilter()
+	f.MentionsOrDMs = true
+	if _, ok := f.Apply(ownThreadReply); ok {
+		t.Error("own channel reply emitted without IncludeSelf")
+	}
+
+	f.IncludeSelf = true
+	rec, ok := f.Apply(ownThreadReply)
+	if !ok || !rec.FromSelf || rec.ThreadTS != "1.0" {
+		t.Errorf("own reply: ok=%v rec=%+v", ok, rec)
+	}
+	if _, ok := f.Apply(otherChatter); ok {
+		t.Error("IncludeSelf let through someone else's unrelated message")
+	}
+}

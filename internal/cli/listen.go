@@ -20,6 +20,7 @@ func newListenCmd() *cobra.Command {
 		mentionsOrDMs bool
 		includeBots   bool
 		allSubtypes   bool
+		includeSelf   bool
 		execCmd       string
 		execTimeout   time.Duration
 		resolveNames  bool
@@ -74,6 +75,7 @@ stderr; stdout stays JSON Lines. Example:
 				MentionsOrDMs: mentionsOrDMs,
 				IncludeBots:   includeBots,
 				AllSubtypes:   allSubtypes,
+				IncludeSelf:   includeSelf,
 			}
 			ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
@@ -97,6 +99,8 @@ stderr; stdout stays JSON Lines. Example:
 	cmd.Flags().BoolVar(&mentionsOrDMs, "mentions-or-dms", false,
 		"Only messages in DMs / group DMs or that @-mention you")
 	cmd.Flags().BoolVar(&includeBots, "include-bots", true, "Include bot messages")
+	cmd.Flags().BoolVar(&includeSelf, "include-self", false,
+		"With --mentions-or-dms, also emit your own messages in channels/threads (from_self: true), e.g. to track your replies")
 	cmd.Flags().BoolVar(&allSubtypes, "all-subtypes", false,
 		"Also emit message_changed / message_deleted / join etc.")
 	cmd.Flags().BoolVar(&resolveNames, "resolve-names", true,

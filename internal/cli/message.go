@@ -38,6 +38,11 @@ func newMessageGetCmd() *cobra.Command {
 				return err
 			}
 			msg, err := client.FetchMessage(channelID, ts)
+			if err == nil && msg != nil {
+				one := []islack.MessageSummary{*msg}
+				client.AnnotateMessages(one)
+				msg = &one[0]
+			}
 			if err != nil {
 				return err
 			}
@@ -60,12 +65,14 @@ func newMessageListCmd() *cobra.Command {
 			}
 			if threadTS != "" {
 				msgs, err := client.FetchThread(channelID, threadTS, limit)
+				client.AnnotateMessages(msgs)
 				if err != nil {
 					return err
 				}
 				return printJSON(msgs)
 			}
 			msgs, err := client.FetchChannelHistory(channelID, limit)
+			client.AnnotateMessages(msgs)
 			if err != nil {
 				return err
 			}

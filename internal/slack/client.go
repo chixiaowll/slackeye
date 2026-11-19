@@ -91,7 +91,8 @@ type Client struct {
 	auth               Auth
 	workspaceURL       string
 	httpClient         *http.Client
-	enterpriseResolved bool // true after resolving enterprise URL to workspace URL
+	enterpriseResolved bool   // true after resolving enterprise URL to workspace URL
+	selfID             string // cached auth.test user_id
 
 	refreshMu   sync.Mutex
 	refresher   AuthRefresher

@@ -114,7 +114,10 @@ type Filter struct {
 	MentionsOrDMs bool
 	IncludeBots   bool
 	AllSubtypes   bool
-	SelfID        string
+	// IncludeSelf keeps your own messages anywhere under MentionsOrDMs, so
+	// consumers see your replies in channel threads too (DMs always pass).
+	IncludeSelf bool
+	SelfID      string
 	// IsMPIM resolves whether a non-D/G channel is a group DM. May be nil.
 	IsMPIM func(channel string) bool
 }
@@ -174,7 +177,7 @@ func (f Filter) Apply(ev RawEvent) (Record, bool) {
 	if !f.IncludeBots && (rec.BotID != "" || ev.Subtype == "bot_message") {
 		return Record{}, false
 	}
-	if f.MentionsOrDMs && !rec.IsDM && !rec.IsMention && !f.isGroupDM(ev) {
+	if f.MentionsOrDMs && !rec.IsDM && !rec.IsMention && !(f.IncludeSelf && rec.FromSelf) && !f.isGroupDM(ev) {
 		return Record{}, false
 	}
 	return rec, true

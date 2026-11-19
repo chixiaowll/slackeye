@@ -9,12 +9,14 @@ import (
 
 // MessageSummary is the core message data structure.
 type MessageSummary struct {
-	ChannelID   string              `json:"channel_id,omitempty"`
-	ChannelName string              `json:"channel_name,omitempty"`
-	ThreadTS    string              `json:"thread_ts,omitempty"`
-	TS          string              `json:"ts"`
-	User        string              `json:"user,omitempty"`
-	UserName    string              `json:"user_name,omitempty"`
+	ChannelID   string `json:"channel_id,omitempty"`
+	ChannelName string `json:"channel_name,omitempty"`
+	ThreadTS    string `json:"thread_ts,omitempty"`
+	TS          string `json:"ts"`
+	User        string `json:"user,omitempty"`
+	UserName    string `json:"user_name,omitempty"`
+	// FromSelf marks messages you sent, so a reader can tell your replies apart.
+	FromSelf    bool                `json:"from_self,omitempty"`
 	Text        string              `json:"text,omitempty"`
 	Attachments []AttachmentSummary `json:"attachments,omitempty"`
 	Reactions   []Reaction          `json:"reactions,omitempty"`
@@ -392,4 +394,41 @@ func getString(m map[string]any, keys ...string) string {
 func JSONString(v any) string {
 	b, _ := json.Marshal(v)
 	return string(b)
+}
+
+// SelfID returns the authenticated user's ID (auth.test), cached per client.
+func (c *Client) SelfID() (string, error) {
+	if c.selfID != "" {
+		return c.selfID, nil
+	}
+	resp, err := c.API("auth.test", nil)
+	if err != nil {
+		return "", err
+	}
+	c.selfID = stringVal(resp, "user_id")
+	return c.selfID, nil
+}
+
+// AnnotateMessages fills user_name (each user looked up once) and from_self,
+// so a reader of the history knows who said what. Lookups that fail leave
+// the field empty; they never fail the call.
+func (c *Client) AnnotateMessages(msgs []MessageSummary) {
+	self, _ := c.SelfID()
+	names := map[string]string{}
+	for i := range msgs {
+		m := &msgs[i]
+		if m.User == "" {
+			continue
+		}
+		m.FromSelf = self != "" && m.User == self
+		if m.UserName != "" {
+			continue
+		}
+		name, ok := names[m.User]
+		if !ok {
+			name, _ = c.UserDisplayName(m.User)
+			names[m.User] = name
+		}
+		m.UserName = name
+	}
 }

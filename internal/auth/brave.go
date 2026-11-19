@@ -14,17 +14,16 @@ type BraveExtracted struct {
 	Teams   []BrowserTeam
 }
 
-// braveMacServices are the macOS Keychain "Safe Storage" service names Brave
-// may use, in addition to the Chromium defaults.
-var braveMacServices = []string{"Brave Safe Storage", "Brave Browser Safe Storage"}
+// braveKeychainQueries are the macOS Keychain "Safe Storage" items Brave may
+// use, tried before the Chromium defaults.
+var braveKeychainQueries = append([]keychainQuery{
+	{"Brave Safe Storage", ""},
+	{"Brave Browser Safe Storage", ""},
+}, chromeKeychainQueries...)
 
 // braveLinuxApps are the Linux secret-tool "application" attribute values Brave
 // may use for its OSCrypt key.
 var braveLinuxApps = []string{"brave", "Brave", "Brave-Browser", "chrome", "chromium"}
-
-func bravePasswords(prefix string) []string {
-	return GetChromiumSafeStoragePasswords(prefix, braveMacServices, braveLinuxApps)
-}
 
 // braveBaseDir returns Brave's "User Data" base directory for the current OS.
 func braveBaseDir() string {
@@ -89,7 +88,7 @@ func extractFromBraveDB() *BraveExtracted {
 			debugAuth("Brave DB: no teams in %s", profileDir)
 			continue
 		}
-		cookieD := extractCookieDFromChromiumProfile(profileDir, bravePasswords)
+		cookieD := extractCookieDFromChromiumProfile(profileDir, braveKeychainQueries, braveLinuxApps)
 		if cookieD == "" {
 			debugAuth("Brave DB: no cookie_d in %s", profileDir)
 			continue
@@ -115,7 +114,7 @@ func extractFromBraveAppleScript() *BraveExtracted {
 
 	var cookieD string
 	for _, profileDir := range chromiumProfileDirs(braveBaseDir()) {
-		if c := extractCookieDFromChromiumProfile(profileDir, bravePasswords); c != "" {
+		if c := extractCookieDFromChromiumProfile(profileDir, braveKeychainQueries, braveLinuxApps); c != "" {
 			cookieD = c
 			break
 		}

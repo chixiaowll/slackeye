@@ -53,19 +53,32 @@ func DecryptChromiumCookie(data []byte, password string, iterations int) (string
 	return string(plain), nil
 }
 
-// GetSafeStoragePasswords retrieves Chromium Safe Storage passwords for the
-// Slack/Chrome built-in defaults.
-func GetSafeStoragePasswords(prefix string) []string {
-	return dedupeStrings(getSafeStoragePasswordsOS(prefix, nil, nil))
+// keychainQuery names one macOS Keychain "Safe Storage" item.
+type keychainQuery struct {
+	service string
+	account string
 }
 
-// GetChromiumSafeStoragePasswords retrieves Safe Storage passwords for a specific
-// Chromium-family browser (e.g. Brave). macServices are extra macOS keychain
-// "Safe Storage" service names to query; linuxApps are extra Linux secret-tool
-// "application" attribute values to query. Both are tried in addition to the
-// built-in Slack/Chromium defaults.
-func GetChromiumSafeStoragePasswords(prefix string, macServices, linuxApps []string) []string {
-	return dedupeStrings(getSafeStoragePasswordsOS(prefix, macServices, linuxApps))
+// Keychain items per source. Slack Desktop only needs Slack's own item;
+// reading unrelated items (Chrome's) just adds access prompts.
+var (
+	slackKeychainQueries = []keychainQuery{
+		{"Slack Safe Storage", "Slack Key"},
+		{"Slack Safe Storage", "Slack App Store Key"},
+		{"Slack Safe Storage", ""},
+	}
+	chromeKeychainQueries = []keychainQuery{
+		{"Chrome Safe Storage", ""},
+		{"Chromium Safe Storage", ""},
+	}
+)
+
+// forEachSafeStoragePassword offers candidate Safe Storage passwords to try
+// one at a time and stops as soon as try returns true. On macOS each
+// Keychain item is read lazily (every read may show an access prompt), so a
+// successful first candidate means a single prompt.
+func forEachSafeStoragePassword(prefix string, macQueries []keychainQuery, linuxApps []string, try func(pw string) bool) bool {
+	return forEachSafeStoragePasswordOS(prefix, macQueries, linuxApps, try)
 }
 
 func dedupeStrings(in []string) []string {

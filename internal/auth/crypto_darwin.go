@@ -3,39 +3,44 @@ package auth
 import (
 	"os/exec"
 	"strings"
+	"sync"
 )
 
-func getSafeStoragePasswordsOS(prefix string, macServices, _ []string) []string {
-	_ = prefix
-	queries := []struct {
-		service string
-		account string
-	}{
-		{"Slack Safe Storage", "Slack Key"},
-		{"Slack Safe Storage", "Slack App Store Key"},
-		{"Slack Safe Storage", ""},
-		{"Chrome Safe Storage", ""},
-		{"Chromium Safe Storage", ""},
+var (
+	safeStorageMu    sync.Mutex
+	safeStorageCache = map[keychainQuery]string{} // "" = absent or denied
+)
+
+// readSafeStorage reads one Keychain item, at most once per process.
+func readSafeStorage(q keychainQuery) string {
+	safeStorageMu.Lock()
+	defer safeStorageMu.Unlock()
+	if v, ok := safeStorageCache[q]; ok {
+		return v
 	}
-	for _, svc := range macServices {
-		queries = append(queries, struct {
-			service string
-			account string
-		}{svc, ""})
+	args := []string{"find-generic-password", "-w", "-s", q.service}
+	if q.account != "" {
+		args = append(args, "-a", q.account)
 	}
-	var passwords []string
-	for _, q := range queries {
-		args := []string{"find-generic-password", "-w", "-s", q.service}
-		if q.account != "" {
-			args = append(args, "-a", q.account)
-		}
-		out, err := exec.Command("security", args...).Output()
-		if err != nil {
+	v := ""
+	if out, err := exec.Command("security", args...).Output(); err == nil {
+		v = strings.TrimSpace(string(out))
+	}
+	safeStorageCache[q] = v
+	return v
+}
+
+func forEachSafeStoragePasswordOS(_ string, macQueries []keychainQuery, _ []string, try func(string) bool) bool {
+	tried := map[string]bool{}
+	for _, q := range macQueries {
+		pw := readSafeStorage(q)
+		if pw == "" || tried[pw] {
 			continue
 		}
-		if s := strings.TrimSpace(string(out)); s != "" {
-			passwords = append(passwords, s)
+		tried[pw] = true
+		if try(pw) {
+			return true
 		}
 	}
-	return passwords
+	return false
 }

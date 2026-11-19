@@ -359,16 +359,17 @@ func extractCookieDFromCookiesDB(cookiesPath, slackDataDir string) (string, erro
 	if runtime.GOOS == "linux" {
 		iterations = 1
 	}
-	passwords := GetSafeStoragePasswords(prefix)
-
-	for _, pw := range passwords {
+	var match string
+	forEachSafeStoragePassword(prefix, slackKeychainQueries, nil, func(pw string) bool {
 		decrypted, err := DecryptChromiumCookie(data, pw, iterations)
 		if err != nil {
-			continue
+			return false
 		}
-		if match := xoxdRe.FindString(decrypted); match != "" {
-			return match, nil
-		}
+		match = xoxdRe.FindString(decrypted)
+		return match != ""
+	})
+	if match != "" {
+		return match, nil
 	}
 	return "", fmt.Errorf("could not decrypt Slack 'd' cookie")
 }

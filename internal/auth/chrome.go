@@ -70,7 +70,7 @@ func extractFromChromeDB() *ChromeExtracted {
 		debugAuth("Chrome DB: found %d teams", len(teams))
 
 		// Extract cookie from Cookies DB
-		cookieD := extractCookieDFromChromiumProfile(profileDir, GetSafeStoragePasswords)
+		cookieD := extractCookieDFromChromiumProfile(profileDir, chromeKeychainQueries, nil)
 		if cookieD == "" {
 			debugAuth("Chrome DB: no cookie_d in %s", profileDir)
 			continue
@@ -152,7 +152,7 @@ func extractTeamsFromChromiumLevelDB(profileDir string) []BrowserTeam {
 // candidates for a given cookie prefix; on Windows the cookie is decrypted via
 // DPAPI (the "Local State" file in the profile's parent dir) and passwordsFor is
 // unused.
-func extractCookieDFromChromiumProfile(profileDir string, passwordsFor func(prefix string) []string) string {
+func extractCookieDFromChromiumProfile(profileDir string, macQueries []keychainQuery, linuxApps []string) string {
 	cookiesDB := filepath.Join(profileDir, "Cookies")
 	if _, err := os.Stat(cookiesDB); err != nil {
 		return ""
@@ -207,23 +207,22 @@ func extractCookieDFromChromiumProfile(profileDir string, passwordsFor func(pref
 	}
 
 	// macOS/Linux: password-based AES-128-CBC via Safe Storage passwords.
-	passwords := passwordsFor(prefix)
-	debugAuth("Chromium cookie DB: got %d passwords, prefix=%q", len(passwords), prefix)
 	iterations := 1003
 	if runtime.GOOS == "linux" {
 		iterations = 1
 	}
 
-	for _, pw := range passwords {
+	var match string
+	forEachSafeStoragePassword(prefix, macQueries, linuxApps, func(pw string) bool {
 		decrypted, err := DecryptChromiumCookie(data, pw, iterations)
 		if err != nil {
-			continue
+			return false
 		}
-		if match := xoxdRe.FindString(decrypted); match != "" {
-			return match
-		}
-	}
-	return ""
+		match = xoxdRe.FindString(decrypted)
+		return match != ""
+	})
+	debugAuth("Chromium cookie DB: prefix=%q decrypted=%v", prefix, match != "")
+	return match
 }
 
 // --- AppleScript fallback (macOS only) ---

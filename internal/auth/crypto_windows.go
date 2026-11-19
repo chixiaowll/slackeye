@@ -98,3 +98,12 @@ func dpapiUnprotect(data []byte) ([]byte, error) {
 	copy(res, unsafe.Slice(out.Data, out.Size))
 	return res, nil
 }
+
+func forEachSafeStoragePasswordOS(prefix string, _ []keychainQuery, linuxApps []string, try func(string) bool) bool {
+	for _, pw := range dedupeStrings(getSafeStoragePasswordsOS(prefix, nil, linuxApps)) {
+		if try(pw) {
+			return true
+		}
+	}
+	return false
+}

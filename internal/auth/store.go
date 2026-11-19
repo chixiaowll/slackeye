@@ -13,8 +13,8 @@ import (
 
 // Workspace represents a stored workspace with credentials.
 type Workspace struct {
-	WorkspaceURL  string    `json:"workspace_url"`
-	WorkspaceName string    `json:"workspace_name,omitempty"`
+	WorkspaceURL  string     `json:"workspace_url"`
+	WorkspaceName string     `json:"workspace_name,omitempty"`
 	Auth          slack.Auth `json:"auth"`
 }
 
@@ -47,16 +47,26 @@ func LoadCredentials() (*Credentials, error) {
 	if err := json.Unmarshal(data, &creds); err != nil {
 		return nil, fmt.Errorf("failed to parse credentials: %w", err)
 	}
+	for i := range creds.Workspaces {
+		hydrateWorkspace(&creds.Workspaces[i])
+	}
 	return &creds, nil
 }
 
-// SaveCredentials writes credentials to disk.
+// SaveCredentials writes credentials to disk. Secrets that live in the
+// Keychain (agent-slack layout) are written back as placeholders.
 func SaveCredentials(creds *Credentials) error {
 	dir := credentialsDir()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(creds, "", "  ")
+	out := *creds
+	out.Workspaces = make([]Workspace, len(creds.Workspaces))
+	copy(out.Workspaces, creds.Workspaces)
+	for i := range out.Workspaces {
+		dehydrateWorkspace(&out.Workspaces[i])
+	}
+	data, err := json.MarshalIndent(&out, "", "  ")
 	if err != nil {
 		return err
 	}

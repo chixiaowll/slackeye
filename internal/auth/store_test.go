@@ -15,8 +15,10 @@ func setupTestCredentials(t *testing.T) (cleanup func()) {
 	os.Setenv("HOME", tmpDir)
 	// Create the config dir
 	os.MkdirAll(filepath.Join(tmpDir, ".config", "agent-slack"), 0o700)
+	restoreKeychain := stubKeychain(t, nil)
 	return func() {
 		os.Setenv("HOME", origHome)
+		restoreKeychain()
 	}
 }
 

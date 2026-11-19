@@ -29,7 +29,7 @@ func ResolveClient(workspaceSelector string) (*slack.Client, *Workspace, error) 
 				return nil, nil, err
 			}
 			if ws != nil {
-				return slack.NewClient(ws.Auth, ws.WorkspaceURL), ws, nil
+				return clientFor(ws)
 			}
 		}
 		// Try fuzzy match
@@ -38,7 +38,7 @@ func ResolveClient(workspaceSelector string) (*slack.Client, *Workspace, error) 
 			return nil, nil, err
 		}
 		if ws != nil {
-			return slack.NewClient(ws.Auth, ws.WorkspaceURL), ws, nil
+			return clientFor(ws)
 		}
 		return nil, nil, fmt.Errorf("no workspace matches selector %q", selector)
 	}
@@ -49,7 +49,7 @@ func ResolveClient(workspaceSelector string) (*slack.Client, *Workspace, error) 
 		return nil, nil, err
 	}
 	if ws != nil {
-		return slack.NewClient(ws.Auth, ws.WorkspaceURL), ws, nil
+		return clientFor(ws)
 	}
 
 	return nil, nil, fmt.Errorf("no Slack credentials available. Run \"slackctl auth add\" or set SLACK_TOKEN")
@@ -65,10 +65,20 @@ func ResolveEnterpriseClient() (*slack.Client, *Workspace, error) {
 	}
 	for _, w := range creds.Workspaces {
 		if IsEnterpriseURL(w.WorkspaceURL) {
-			return slack.NewClient(w.Auth, w.WorkspaceURL), &w, nil
+			return clientFor(&w)
 		}
 	}
 	return nil, nil, fmt.Errorf("no enterprise workspace found")
+}
+
+// clientFor builds a client for a stored workspace, refusing credentials
+// that still hold an unreadable Keychain placeholder (agent-slack layout).
+func clientFor(ws *Workspace) (*slack.Client, *Workspace, error) {
+	if HasUnresolvedSecret(ws) {
+		return nil, nil, fmt.Errorf("credentials for %s are stored in the macOS Keychain (service %q) by agent-slack and could not be read; "+
+			"allow Keychain access, or re-import with \"slackctl auth import-desktop\"", ws.WorkspaceURL, keychainService)
+	}
+	return slack.NewClient(ws.Auth, ws.WorkspaceURL), ws, nil
 }
 
 func envAuth(token string) slack.Auth {

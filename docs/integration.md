@@ -31,7 +31,7 @@ slackctl listen --mentions-or-dms \
 - `--exec-timeout`(默认 `1m`)超时会杀掉整个进程组。
 - 命令自己的 stdout/stderr 都写到 slackctl 的 stderr,slackctl 的 stdout 始终只有 JSON。
 - **控制行也会触发 `--exec`**(见下),回调里用 `$SLACK_EVENT_TYPE` 区分。
-- 环境变量:`SLACK_EVENT_TYPE` `SLACK_SUBTYPE` `SLACK_CHANNEL` `SLACK_USER` `SLACK_USER_NAME` `SLACK_CHANNEL_NAME` `SLACK_TS` `SLACK_THREAD_TS` `SLACK_TEXT` `SLACK_TEXT_PLAIN` `SLACK_PERMALINK` `SLACK_IS_DM` `SLACK_IS_MENTION` `SLACK_FROM_SELF` `SLACK_ERROR`(布尔值是 `true` / `false`)。
+- 环境变量:`SLACK_EVENT_TYPE` `SLACK_SUBTYPE` `SLACK_CHANNEL` `SLACK_USER` `SLACK_USER_NAME` `SLACK_CHANNEL_NAME` `SLACK_TS` `SLACK_THREAD_TS` `SLACK_TEXT` `SLACK_TEXT_PLAIN` `SLACK_PERMALINK` `SLACK_FILE_COUNT` `SLACK_FILE_PATHS`(已下载文件的本地路径,换行分隔) `SLACK_IS_DM` `SLACK_IS_MENTION` `SLACK_FROM_SELF` `SLACK_ERROR`(布尔值是 `true` / `false`)。
 
 ## 过滤参数
 
@@ -41,6 +41,8 @@ slackctl listen --mentions-or-dms \
 | `--types` | `message` | 事件类型,逗号分隔;空字符串 = 全部 |
 | `--include-bots` | `true` | 是否包含机器人消息 |
 | `--all-subtypes` | `false` | 是否包含编辑、删除、进出频道等 |
+| `--download-dir` | 空 | 设置后,带文件的消息**先下载再输出**,`files[].path` 是本地路径;文件名为 `<文件ID>-<原名>`,已下载的不重复下载 |
+| `--max-download-size` | `20971520`(20MB) | 超过的不下载,`files[].error` 说明原因 |
 | `--resolve-names` | `true` | 是否附加 `user_name` / `channel_name` / `text_plain`(每个 ID 只查一次并缓存) |
 
 过滤都在本地做,Slack 仍会推送账号能看到的全部事件。
@@ -65,9 +67,10 @@ slackctl listen --mentions-or-dms \
 | `text` | 正文,Slack mrkdwn 原文(`<@U…>` 提及、`<url\|label>` 链接),最长 2000 字 |
 | `user_name` | 可选。发送者显示名(资料里的显示名 → 真实姓名 → 用户名);机器人取其自带名字。查不到时不出现 |
 | `channel_name` | 可选。频道名,不带 `#`;私信 / 群私聊不给 |
-| `text_plain` | 可选。把 `text` 里的 `<@U…>`→`@名字`、`<#C…>`→`#频道`、`<url\|label>`→`label`、`<!here>`→`@here`,并还原 `&lt; &gt; &amp;` |
+| `text_plain` | 可选。把 `text` 里的 `<@U…>`→`@名字`、`<#C…>`→`#频道`、`<url\|label>`→`label`、`<!here>`→`@here`,并还原 `&lt; &gt; &amp;`;有文件时末尾追加 `[image: a.png]` / `[file: b.pdf]`,只发图的消息也有可读正文 |
 | `is_dm` | 私信或群私聊 |
 | `is_mention` | 正文 @了我 |
+| `files` | 可选。图片 / 文件等上传,每项:`id` `name` `title` `mimetype` `filetype` `size` `url_private` `permalink`;非普通文件时有 `mode`(`hidden_by_limit` / `tombstone` / `external`);开了 `--download-dir` 时有本地路径 `path`,没下载成就有 `error`(超过大小上限、不可用、下载失败) |
 | `from_self` | 我自己发的。**注意**:slack-watch 把「我发给自己的私信」当命令处理,接入方别默认丢掉自己的消息 |
 | `permalink` | 在 Slack 中打开该消息的链接;线程回复带 `thread_ts` 参数 |
 | `attachments` / `blocks` | 原样透传(机器人消息的按钮链接常在这里) |
@@ -93,8 +96,16 @@ slackctl listen --mentions-or-dms \
 - 非 0 退出:看最后一行是不是 `_auth_error` / `_connect_error`;都不是(例如 stdout 写失败)时可以延迟几秒后重启。
 - 只读:不会发消息、标已读或加 reaction。
 
+## 文件的注意事项
+
+- `url_private` 需要登录态,接入方直接请求会拿到 Slack 登录页;要看文件请用 `--download-dir`,或 `slackctl file download <id>`。
+- 下载在输出前同步完成,大文件会让该行晚到;上限默认 20MB。
+- 下载目录不会自动清理,由接入方决定保留策略。
+- 凭据失效时 Slack 会返回 HTML 登录页,slackctl 会识别并在 `error` 里提示,不会把它存成图片。
+
 ## 已验证(2026-11-19,本机)
 
 - `myteam` 与 `otherteam` 均能连上;给自己发私信约 2 秒收到,`is_dm` / `from_self` 正确。
 - `--exec` 真实触发:stdin 收到整行 JSON,`SLACK_PERMALINK` 等环境变量正确。
+- 只发图片:`files` 有图片信息,`text_plain` 为 `[image: test.png]`;`--download-dir` 下载到本地且内容与原图一致。带文字的文件消息:`text_plain` 为「文字 + `[file: test.txt]`」。
 - 尚未实测「别人在频道里 @我」(无法代他人发消息),判定逻辑是匹配正文中的 `<@U0123SELF>`。

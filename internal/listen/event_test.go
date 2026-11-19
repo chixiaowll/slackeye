@@ -47,7 +47,7 @@ func TestApplyProjectsFields(t *testing.T) {
 		t.Fatal("expected emit")
 	}
 	want := Record{Type: "message", Channel: "C1", User: "U9", Text: "hey <@U0SELF> look", TS: "10.1", ThreadTS: "9.0", EventTS: "10.1", IsMention: true}
-	if rec != want {
+	if !reflect.DeepEqual(rec, want) {
 		t.Fatalf("got %+v\nwant %+v", rec, want)
 	}
 }

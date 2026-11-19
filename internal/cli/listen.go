@@ -23,6 +23,8 @@ func newListenCmd() *cobra.Command {
 		execCmd       string
 		execTimeout   time.Duration
 		resolveNames  bool
+		downloadDir   string
+		maxDownload   int64
 	)
 	cmd := &cobra.Command{
 		Use:   "listen",
@@ -41,11 +43,18 @@ Message lines carry a "permalink" to open the message in Slack, and (unless
 "text_plain" (text with <@U…>, <#C…>, links rendered readable). Names are
 looked up once per ID and cached; a failed lookup just omits the field.
 
+Uploads (images, PDFs, ...) are listed in "files" (id, name, mimetype, size,
+url_private, permalink); text_plain gets "[image: a.png]" / "[file: b.pdf]"
+markers so upload-only messages are readable. With --download-dir each file
+is downloaded before its line is printed and gets a local "path" (or an
+"error", e.g. larger than --max-download-size).
+
 --exec runs a shell command for every emitted line (control lines included),
 one at a time in order. The line is on the command's stdin; common fields are
 also in env vars: SLACK_EVENT_TYPE, SLACK_SUBTYPE, SLACK_CHANNEL, SLACK_USER,
 SLACK_TS, SLACK_THREAD_TS, SLACK_TEXT, SLACK_TEXT_PLAIN, SLACK_PERMALINK,
-SLACK_USER_NAME, SLACK_CHANNEL_NAME, SLACK_IS_DM,
+SLACK_USER_NAME, SLACK_CHANNEL_NAME, SLACK_FILE_COUNT, SLACK_FILE_PATHS
+(newline-separated local paths), SLACK_IS_DM,
 SLACK_IS_MENTION, SLACK_FROM_SELF, SLACK_ERROR. The command's output goes to
 stderr; stdout stays JSON Lines. Example:
 
@@ -71,6 +80,11 @@ stderr; stdout stays JSON Lines. Example:
 			l := listen.NewListener(client, filter, os.Stdout, os.Stderr)
 			l.SetPermalinkBase(client.WorkspaceURL())
 			l.SetResolveNames(resolveNames)
+			if downloadDir != "" {
+				if err := l.SetDownloadDir(downloadDir, maxDownload); err != nil {
+					return fmt.Errorf("--download-dir: %w", err)
+				}
+			}
 			if execCmd != "" {
 				ex := listen.NewExecutor(execCmd, execTimeout, os.Stderr)
 				defer ex.Close()
@@ -87,6 +101,10 @@ stderr; stdout stays JSON Lines. Example:
 		"Also emit message_changed / message_deleted / join etc.")
 	cmd.Flags().BoolVar(&resolveNames, "resolve-names", true,
 		"Add user_name / channel_name / text_plain to message lines")
+	cmd.Flags().StringVar(&downloadDir, "download-dir", "",
+		"Download message files into this directory and add their local \"path\"")
+	cmd.Flags().Int64Var(&maxDownload, "max-download-size", listen.DefaultMaxDownloadBytes,
+		"Skip downloading files larger than this many bytes")
 	cmd.Flags().StringVar(&execCmd, "exec", "",
 		"Shell command to run for each emitted line (line on stdin, fields in SLACK_* env vars)")
 	cmd.Flags().DurationVar(&execTimeout, "exec-timeout", time.Minute, "Kill an --exec command after this long")

@@ -29,6 +29,7 @@ type RawEvent struct {
 	// Attachments / Blocks are passed through untouched: bot messages keep their button URLs there.
 	Attachments json.RawMessage `json:"attachments"`
 	Blocks      json.RawMessage `json:"blocks"`
+	Files       []RawFile       `json:"files"`
 	Error       *struct {
 		Code int    `json:"code"`
 		Msg  string `json:"msg"`
@@ -100,7 +101,9 @@ type Record struct {
 	DeletedTS   string `json:"deleted_ts,omitempty"`
 	// Permalink opens the message in Slack (built locally, no API call).
 	Permalink string `json:"permalink,omitempty"`
-	// rawJSON keeps Record comparable while still emitting the original JSON.
+	// Files are the message's uploads (images, documents, ...).
+	Files []FileRecord `json:"files,omitempty"`
+	// rawJSON passes the original attachments / blocks JSON through unchanged.
 	Attachments rawJSON `json:"attachments,omitempty"`
 	Blocks      rawJSON `json:"blocks,omitempty"`
 }
@@ -202,6 +205,7 @@ func (f Filter) project(ev RawEvent) Record {
 		DeletedTS:   ev.DeletedTS,
 		Attachments: rawJSON(src.Attachments),
 		Blocks:      rawJSON(src.Blocks),
+		Files:       projectFiles(src.Files),
 	}
 	rec.FromSelf = f.SelfID != "" && user == f.SelfID
 	rec.IsDM = strings.HasPrefix(channel, "D") || ev.ChannelT == "im"

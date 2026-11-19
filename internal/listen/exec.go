@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -108,12 +109,21 @@ func EventEnv(line []byte) []string {
 		UserName  string `json:"user_name"`
 		ChanName  string `json:"channel_name"`
 		TextPlain string `json:"text_plain"`
-		IsDM      bool   `json:"is_dm"`
-		IsMention bool   `json:"is_mention"`
-		FromSelf  bool   `json:"from_self"`
-		Error     any    `json:"error"`
+		Files     []struct {
+			Path string `json:"path"`
+		} `json:"files"`
+		IsDM      bool `json:"is_dm"`
+		IsMention bool `json:"is_mention"`
+		FromSelf  bool `json:"from_self"`
+		Error     any  `json:"error"`
 	}
 	_ = json.Unmarshal(line, &f)
+	var paths []string
+	for _, file := range f.Files {
+		if file.Path != "" {
+			paths = append(paths, file.Path)
+		}
+	}
 	str := func(v any) string {
 		switch t := v.(type) {
 		case string:
@@ -141,5 +151,7 @@ func EventEnv(line []byte) []string {
 		"SLACK_IS_MENTION=" + strconv.FormatBool(f.IsMention),
 		"SLACK_FROM_SELF=" + strconv.FormatBool(f.FromSelf),
 		"SLACK_ERROR=" + str(f.Error),
+		"SLACK_FILE_COUNT=" + strconv.Itoa(len(f.Files)),
+		"SLACK_FILE_PATHS=" + strings.Join(paths, "\n"),
 	}
 }

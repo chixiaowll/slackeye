@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -57,6 +59,7 @@ type Listener struct {
 	permalinkBase string            // workspace URL for Record.Permalink
 	hook          func(line []byte) // called with every emitted line
 	names         *names            // nil = no name resolution
+	download      *downloader       // nil = don't download files
 
 	self       slack.RTMInfo
 	everHello  bool
@@ -123,6 +126,29 @@ func (l *Listener) SetResolveNames(on bool) {
 		users:    map[string]string{},
 		channels: map[string]string{},
 	}
+}
+
+// SetDownloadDir makes message files download into dir (created if needed)
+// before the line is emitted, filling each file's "path". Files larger than
+// maxBytes are skipped with an "error". Needs a Connector that implements
+// FileDownloader.
+func (l *Listener) SetDownloadDir(dir string, maxBytes int64) error {
+	d, ok := l.conn.(FileDownloader)
+	if !ok {
+		return fmt.Errorf("connector cannot download files")
+	}
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(abs, 0o700); err != nil {
+		return err
+	}
+	l.download = &downloader{d: d, dir: abs, maxBytes: maxBytes, call: func(fn func() error) error {
+		_, err := l.callCtx(func() (string, error) { return "", fn() })
+		return err
+	}}
+	return nil
 }
 
 // callCtx runs a Slack lookup but returns as soon as Run is cancelled; the
@@ -379,8 +405,14 @@ func (l *Listener) write(it outItem) error {
 		}
 		if rec, ok := selected.(Record); ok {
 			rec.Permalink = Permalink(l.permalinkBase, rec)
+			if l.download != nil && len(rec.Files) > 0 {
+				l.download.fetch(rec.Files)
+			}
 			if l.names != nil {
 				l.names.enrich(&rec, botName(*it.ev))
+			}
+			if markers := fileMarkers(rec.Files); markers != "" && l.names != nil {
+				rec.TextPlain = strings.TrimSpace(rec.TextPlain + " " + markers)
 			}
 			selected = rec
 		}

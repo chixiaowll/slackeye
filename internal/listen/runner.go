@@ -1,6 +1,7 @@
 package listen
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -48,9 +49,13 @@ type Listener struct {
 	conn         Connector
 	filter       Filter
 	out          *json.Encoder
+	outW         io.Writer
 	log          io.Writer
 	pingInterval time.Duration
 	sleep        func(ctx context.Context, d time.Duration)
+
+	permalinkBase string            // workspace URL for Record.Permalink
+	hook          func(line []byte) // called with every emitted line
 
 	self       slack.RTMInfo
 	everHello  bool
@@ -78,6 +83,7 @@ func NewListener(conn Connector, filter Filter, out, log io.Writer) *Listener {
 		conn:         conn,
 		filter:       filter,
 		out:          enc,
+		outW:         out,
 		log:          log,
 		pingInterval: DefaultPingInterval,
 		sleep:        sleepCtx,
@@ -89,6 +95,16 @@ func NewListener(conn Connector, filter Filter, out, log io.Writer) *Listener {
 	}
 	return l
 }
+
+// SetPermalinkBase sets the workspace URL used to build message permalinks.
+func (l *Listener) SetPermalinkBase(workspaceURL string) {
+	l.permalinkBase = strings.TrimRight(workspaceURL, "/")
+}
+
+// SetHook registers fn to receive every emitted JSON line (without the
+// trailing newline) after it has been written to stdout. fn runs on the
+// writer goroutine and must not block.
+func (l *Listener) SetHook(fn func(line []byte)) { l.hook = fn }
 
 // SetPingInterval overrides the keepalive interval (mainly for tests).
 func (l *Listener) SetPingInterval(d time.Duration) { l.pingInterval = d }
@@ -322,9 +338,43 @@ func (l *Listener) write(it outItem) error {
 		if !ok {
 			return nil
 		}
+		if rec, ok := selected.(Record); ok {
+			rec.Permalink = Permalink(l.permalinkBase, rec)
+			selected = rec
+		}
 		line = selected
 	}
-	return l.out.Encode(line)
+	if l.hook == nil {
+		return l.out.Encode(line)
+	}
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(line); err != nil {
+		return err
+	}
+	if _, err := l.outW.Write(buf.Bytes()); err != nil {
+		return err
+	}
+	l.hook(bytes.TrimRight(buf.Bytes(), "\n"))
+	return nil
+}
+
+// Permalink builds the Slack web link for a message record, or "" when the
+// workspace URL or ids are unknown.
+func Permalink(workspaceURL string, rec Record) string {
+	ts := rec.TS
+	if rec.DeletedTS != "" {
+		ts = rec.DeletedTS
+	}
+	if workspaceURL == "" || rec.Channel == "" || ts == "" {
+		return ""
+	}
+	link := workspaceURL + "/archives/" + rec.Channel + "/p" + strings.ReplaceAll(ts, ".", "")
+	if rec.ThreadTS != "" && rec.ThreadTS != ts {
+		link += "?thread_ts=" + rec.ThreadTS + "&cid=" + rec.Channel
+	}
+	return link
 }
 
 func (l *Listener) logf(format string, args ...any) {

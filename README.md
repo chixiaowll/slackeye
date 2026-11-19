@@ -65,7 +65,11 @@ slackctl
 | `--mentions-or-dms` | `false` | 只输出私信、群私聊,以及精确 @你 的消息 |
 | `--include-bots` | `true` | 是否包含 bot 消息 |
 | `--all-subtypes` | `false` | 同时输出编辑、删除、进出频道等子类型 |
+| `--exec` | — | 每输出一行执行一次该命令:行内容在 stdin,常用字段在 `SLACK_*` 环境变量 |
+| `--exec-timeout` | `1m` | `--exec` 命令超时后杀掉整个进程组 |
 
+- 消息行带 `permalink`(在 Slack 中打开该消息的链接)。
+- 接入其它程序(如 CC Desk)见 [docs/integration.md](docs/integration.md)。
 - 过滤在本地进行:RTM 无法按频道订阅,过滤只减少输出、不减少流量。
 - 控制行:`_connected`(首次 hello)、`_reconnected`(断线重连后,期间事件不补发,需要用 `message list` 回填)、`_auth_error` / `_connect_error`(凭据失效或 Slack 拒绝连接,进程以非 0 退出)。
 - 每 20 秒 ping/pong 保活;断线按 1s、2s、4s… 指数退避,上限 60s。

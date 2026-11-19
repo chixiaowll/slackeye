@@ -2,9 +2,11 @@ package cli
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -18,6 +20,8 @@ func newListenCmd() *cobra.Command {
 		mentionsOrDMs bool
 		includeBots   bool
 		allSubtypes   bool
+		execCmd       string
+		execTimeout   time.Duration
 	)
 	cmd := &cobra.Command{
 		Use:   "listen",
@@ -29,13 +33,27 @@ Control lines: {"type":"_connected"}, {"type":"_reconnected"}, and
 {"type":"_auth_error"} / {"type":"_connect_error"} (both followed by a
 non-zero exit). Enterprise Grid org-level sessions are not supported: Slack
 refuses rtm.connect there (enterprise_is_restricted). Read-only: never sends
-messages, marks read, or reacts.`,
+messages, marks read, or reacts.
+
+Message lines carry a "permalink" to open the message in Slack.
+
+--exec runs a shell command for every emitted line (control lines included),
+one at a time in order. The line is on the command's stdin; common fields are
+also in env vars: SLACK_EVENT_TYPE, SLACK_SUBTYPE, SLACK_CHANNEL, SLACK_USER,
+SLACK_TS, SLACK_THREAD_TS, SLACK_TEXT, SLACK_PERMALINK, SLACK_IS_DM,
+SLACK_IS_MENTION, SLACK_FROM_SELF, SLACK_ERROR. The command's output goes to
+stderr; stdout stays JSON Lines. Example:
+
+  slackctl listen --mentions-or-dms --exec 'ccdesk notify "Slack" "$SLACK_TEXT" --link "$SLACK_PERMALINK"'`,
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, _, err := auth.ResolveClient(workspaceFlag)
 			if err != nil {
 				return err
+			}
+			if execCmd != "" && execTimeout <= 0 {
+				return fmt.Errorf("--exec-timeout must be positive")
 			}
 			filter := listen.Filter{
 				Types:         listen.ParseTypes(types),
@@ -45,7 +63,14 @@ messages, marks read, or reacts.`,
 			}
 			ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
-			return listen.NewListener(client, filter, os.Stdout, os.Stderr).Run(ctx)
+			l := listen.NewListener(client, filter, os.Stdout, os.Stderr)
+			l.SetPermalinkBase(client.WorkspaceURL())
+			if execCmd != "" {
+				ex := listen.NewExecutor(execCmd, execTimeout, os.Stderr)
+				defer ex.Close()
+				l.SetHook(ex.Submit)
+			}
+			return l.Run(ctx)
 		},
 	}
 	cmd.Flags().StringVar(&types, "types", "message", "Comma-separated event types to emit (empty = all)")
@@ -54,5 +79,8 @@ messages, marks read, or reacts.`,
 	cmd.Flags().BoolVar(&includeBots, "include-bots", true, "Include bot messages")
 	cmd.Flags().BoolVar(&allSubtypes, "all-subtypes", false,
 		"Also emit message_changed / message_deleted / join etc.")
+	cmd.Flags().StringVar(&execCmd, "exec", "",
+		"Shell command to run for each emitted line (line on stdin, fields in SLACK_* env vars)")
+	cmd.Flags().DurationVar(&execTimeout, "exec-timeout", time.Minute, "Kill an --exec command after this long")
 	return cmd
 }

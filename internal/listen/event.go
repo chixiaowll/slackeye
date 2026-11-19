@@ -92,6 +92,8 @@ type Record struct {
 	IsDM      bool   `json:"is_dm"`
 	EventTS   string `json:"event_ts,omitempty"`
 	DeletedTS string `json:"deleted_ts,omitempty"`
+	// Permalink opens the message in Slack (built locally, no API call).
+	Permalink string `json:"permalink,omitempty"`
 	// rawJSON keeps Record comparable while still emitting the original JSON.
 	Attachments rawJSON `json:"attachments,omitempty"`
 	Blocks      rawJSON `json:"blocks,omitempty"`

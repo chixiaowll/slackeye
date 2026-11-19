@@ -2,6 +2,7 @@ package slack
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -12,6 +13,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -90,6 +92,46 @@ type Client struct {
 	workspaceURL       string
 	httpClient         *http.Client
 	enterpriseResolved bool // true after resolving enterprise URL to workspace URL
+
+	refreshMu   sync.Mutex
+	refresher   AuthRefresher
+	lastRefresh time.Time
+}
+
+// AuthRefresher fetches fresh credentials, e.g. by re-importing them from
+// Slack Desktop after the stored session token rotated.
+type AuthRefresher func() (Auth, error)
+
+// refreshCooldown stops a still-broken session from re-importing on every
+// call, while letting long-running processes (listen) recover from later
+// rotations.
+const refreshCooldown = 5 * time.Minute
+
+// SetAuthRefresher enables one re-import-and-retry when Slack rejects the
+// credentials (invalid_auth, token_expired, ...).
+func (c *Client) SetAuthRefresher(r AuthRefresher) { c.refresher = r }
+
+// APIError is a Slack Web API error response ("ok": false).
+type APIError struct {
+	Method string
+	Code   string
+}
+
+func (e *APIError) Error() string {
+	if e.Code == "" {
+		return "Slack API error calling " + e.Method
+	}
+	return "Slack API error: " + e.Code
+}
+
+// IsAuthErrorCode reports whether a Slack error code means the credentials
+// are no longer valid.
+func IsAuthErrorCode(code string) bool {
+	switch code {
+	case "invalid_auth", "not_authed", "token_revoked", "token_expired", "account_inactive":
+		return true
+	}
+	return false
 }
 
 func NewClient(auth Auth, workspaceURL string) *Client {
@@ -101,7 +143,46 @@ func NewClient(auth Auth, workspaceURL string) *Client {
 }
 
 // API calls a Slack Web API method and returns the parsed JSON response.
+// When Slack rejects the credentials and a refresher is set, it re-imports
+// them once and retries.
 func (c *Client) API(method string, params map[string]string) (map[string]any, error) {
+	data, err := c.apiOnce(method, params)
+	var apiErr *APIError
+	if err == nil || !errors.As(err, &apiErr) || !IsAuthErrorCode(apiErr.Code) {
+		return data, err
+	}
+	if !c.refreshAuth() {
+		return data, err
+	}
+	return c.apiOnce(method, params)
+}
+
+// refreshAuth swaps in fresh credentials. It reports whether the caller
+// should retry.
+func (c *Client) refreshAuth() bool {
+	if c.refresher == nil {
+		return false
+	}
+	c.refreshMu.Lock()
+	defer c.refreshMu.Unlock()
+	if !c.lastRefresh.IsZero() && time.Since(c.lastRefresh) < refreshCooldown {
+		return false
+	}
+	c.lastRefresh = time.Now()
+	fresh, err := c.refresher()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "slackctl: credentials rejected and auto re-import failed: %v\n", err)
+		return false
+	}
+	fmt.Fprintln(os.Stderr, "slackctl: credentials rejected; re-imported fresh ones and retrying")
+	if fresh.Source != c.auth.Source {
+		c.httpClient = newHTTPClient(fresh.Source)
+	}
+	c.auth = fresh
+	return true
+}
+
+func (c *Client) apiOnce(method string, params map[string]string) (map[string]any, error) {
 	if c.auth.Type == AuthBrowser {
 		return c.browserAPI(method, params, 0)
 	}
@@ -201,10 +282,7 @@ func (c *Client) browserAPI(method string, params map[string]string, attempt int
 			}
 		}
 
-		if errStr != "" {
-			return nil, fmt.Errorf("Slack API error: %s", errStr)
-		}
-		return nil, fmt.Errorf("Slack API error calling %s", method)
+		return nil, &APIError{Method: method, Code: errStr}
 	}
 	return data, nil
 }
@@ -222,10 +300,8 @@ func (c *Client) doRequest(req *http.Request, method string) (map[string]any, er
 	}
 
 	if ok, _ := data["ok"].(bool); !ok {
-		if errStr, _ := data["error"].(string); errStr != "" {
-			return nil, fmt.Errorf("Slack API error: %s", errStr)
-		}
-		return nil, fmt.Errorf("Slack API error calling %s", method)
+		errStr, _ := data["error"].(string)
+		return nil, &APIError{Method: method, Code: errStr}
 	}
 	return data, nil
 }

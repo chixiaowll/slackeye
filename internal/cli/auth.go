@@ -3,7 +3,6 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
-	"net/url"
 	"os"
 
 	"github.com/chixiaowll/slackctl/internal/auth"
@@ -155,11 +154,7 @@ func newAuthImportDesktopCmd() *cobra.Command {
 		Use:   "import-desktop",
 		Short: "Import xoxc token(s) + d cookie from Slack Desktop",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			extracted, err := auth.ExtractFromDesktop()
-			if err != nil {
-				return err
-			}
-			return saveExtractedTeams(extracted.CookieD, extracted.Teams, "Desktop", slack.SourceDesktop)
+			return importAndReport(slack.SourceDesktop, "Desktop")
 		},
 	}
 }
@@ -169,11 +164,7 @@ func newAuthImportChromeCmd() *cobra.Command {
 		Use:   "import-chrome",
 		Short: "Import xoxc/xoxd from Google Chrome (macOS/Linux/Windows)",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			extracted := auth.ExtractFromChrome()
-			if extracted == nil {
-				return fmt.Errorf("could not extract tokens from Chrome")
-			}
-			return saveExtractedTeams(extracted.CookieD, extracted.Teams, "Chrome", slack.SourceChrome)
+			return importAndReport(slack.SourceChrome, "Chrome")
 		},
 	}
 }
@@ -183,11 +174,7 @@ func newAuthImportBraveCmd() *cobra.Command {
 		Use:   "import-brave",
 		Short: "Import xoxc/xoxd from Brave Browser (macOS/Linux/Windows)",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			extracted := auth.ExtractFromBrave()
-			if extracted == nil {
-				return fmt.Errorf("could not extract tokens from Brave")
-			}
-			return saveExtractedTeams(extracted.CookieD, extracted.Teams, "Brave", slack.SourceBrave)
+			return importAndReport(slack.SourceBrave, "Brave")
 		},
 	}
 }
@@ -197,11 +184,7 @@ func newAuthImportFirefoxCmd() *cobra.Command {
 		Use:   "import-firefox",
 		Short: "Import xoxc/xoxd from Firefox",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			extracted := auth.ExtractFromFirefox("")
-			if extracted == nil {
-				return fmt.Errorf("could not extract tokens from Firefox")
-			}
-			return saveExtractedTeams(extracted.CookieD, extracted.Teams, "Firefox", slack.SourceFirefox)
+			return importAndReport(slack.SourceFirefox, "Firefox")
 		},
 	}
 }
@@ -239,50 +222,12 @@ func newAuthParseCurlCmd() *cobra.Command {
 	}
 }
 
-func saveExtractedTeams(cookieD string, teams []auth.BrowserTeam, source string, authSource slack.AuthSource) error {
-	// Ensure cookie is stored in decoded form; percentEncodeCookie re-encodes on send.
-	cookieD = decodeRepeatedly(cookieD)
-	// Build enterprise URL lookup from teams that have enterprise info
-	enterpriseURLs := make(map[string]string) // enterprise_id → enterprise URL
-	for _, t := range teams {
-		if t.EnterpriseID != "" && auth.IsEnterpriseURL(t.URL) {
-			normalized, _ := auth.NormalizeURL(t.URL)
-			enterpriseURLs[t.EnterpriseID] = normalized
-		}
-		if t.EnterpriseDomain != "" && t.EnterpriseID != "" {
-			enterpriseURLs[t.EnterpriseID] = "https://" + t.EnterpriseDomain + ".enterprise.slack.com"
-		}
-	}
-
-	var workspaces []auth.Workspace
-	for _, t := range teams {
-		normalized, err := auth.NormalizeURL(t.URL)
-		if err != nil {
-			normalized = t.URL
-		}
-		a := slack.Auth{
-			Type:       slack.AuthBrowser,
-			Source:     authSource,
-			XoxcToken:  t.Token,
-			XoxdCookie: cookieD,
-		}
-		// For browser-imported Enterprise Grid workspaces, store the enterprise URL
-		// so API requests route through the org URL (where the token is valid).
-		if t.EnterpriseID != "" && !auth.IsEnterpriseURL(normalized) {
-			if eURL, ok := enterpriseURLs[t.EnterpriseID]; ok {
-				a.EnterpriseURL = eURL
-			}
-		}
-		workspaces = append(workspaces, auth.Workspace{
-			WorkspaceURL:  normalized,
-			WorkspaceName: t.Name,
-			Auth:          a,
-		})
-	}
-	if err := auth.UpsertWorkspaces(workspaces); err != nil {
+func importAndReport(source slack.AuthSource, label string) error {
+	workspaces, err := auth.ImportFrom(source)
+	if err != nil {
 		return err
 	}
-	fmt.Printf("Imported %d workspace token(s) from %s.\n", len(teams), source)
+	fmt.Printf("Imported %d workspace token(s) from %s.\n", len(workspaces), label)
 	return nil
 }
 
@@ -300,18 +245,4 @@ func redact(s string) string {
 		return "***"
 	}
 	return s[:6] + "…" + s[len(s)-4:]
-}
-
-// decodeRepeatedly applies percent-decoding until the string stabilizes.
-// Uses PathUnescape (not QueryUnescape) to preserve '+' as literal '+'.
-func decodeRepeatedly(s string) string {
-	current := s
-	for range 3 {
-		next, err := url.PathUnescape(current)
-		if err != nil || next == current {
-			break
-		}
-		current = next
-	}
-	return current
 }

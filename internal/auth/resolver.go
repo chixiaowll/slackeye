@@ -52,7 +52,40 @@ func ResolveClient(workspaceSelector string) (*slack.Client, *Workspace, error) 
 		return clientFor(ws)
 	}
 
-	return nil, nil, fmt.Errorf("no Slack credentials available. Run \"slackctl auth add\" or set SLACK_TOKEN")
+	// 4. First run: nothing stored yet, so import from local apps.
+	if err := AutoImport(); err != nil {
+		return nil, nil, fmt.Errorf("no Slack credentials available (%v). Sign in to Slack Desktop or a browser, "+
+			"or run \"slackctl auth add\", or set SLACK_TOKEN", err)
+	}
+	ws, err = ResolveDefaultWorkspace()
+	if err != nil {
+		return nil, nil, err
+	}
+	if ws == nil {
+		return nil, nil, fmt.Errorf("auto-import found no usable workspace")
+	}
+	return clientFor(ws)
+}
+
+// autoImportOrder is the order sources are tried on first run.
+var autoImportOrder = []slack.AuthSource{
+	slack.SourceDesktop, slack.SourceChrome, slack.SourceBrave, slack.SourceFirefox,
+}
+
+// AutoImport imports credentials from the first local source that has a
+// signed-in Slack session. Progress goes to stderr so stdout stays JSON.
+func AutoImport() error {
+	var failures []string
+	for _, src := range autoImportOrder {
+		workspaces, err := ImportFrom(src)
+		if err != nil {
+			failures = append(failures, fmt.Sprintf("%s: %v", src, err))
+			continue
+		}
+		fmt.Fprintf(os.Stderr, "slackctl: imported %d workspace(s) from %s\n", len(workspaces), src)
+		return nil
+	}
+	return fmt.Errorf("tried %s", strings.Join(failures, "; "))
 }
 
 // ResolveEnterpriseClient finds a stored workspace with an enterprise URL
@@ -78,7 +111,9 @@ func clientFor(ws *Workspace) (*slack.Client, *Workspace, error) {
 		return nil, nil, fmt.Errorf("credentials for %s are stored in the macOS Keychain (service %q) by agent-slack and could not be read; "+
 			"allow Keychain access, or re-import with \"slackctl auth import-desktop\"", ws.WorkspaceURL, keychainService)
 	}
-	return slack.NewClient(ws.Auth, ws.WorkspaceURL), ws, nil
+	c := slack.NewClient(ws.Auth, ws.WorkspaceURL)
+	c.SetAuthRefresher(refresherFor(*ws))
+	return c, ws, nil
 }
 
 func envAuth(token string) slack.Auth {

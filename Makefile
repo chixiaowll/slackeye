@@ -2,17 +2,26 @@ BINARY := slackctl
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 LDFLAGS := -s -w -X github.com/chixiaowll/slackctl/internal/cli.version=$(VERSION)
 DIST := dist
+BINDIR ?= $(HOME)/.local/bin
 
 # Target platforms for cross-compilation (GOOS/GOARCH)
 PLATFORMS := linux/amd64 linux/arm64 windows/amd64 windows/arm64 darwin/amd64 darwin/arm64
 
-.PHONY: build install clean test cross
+.PHONY: setup build install uninstall clean test cross
+
+# 一条命令装好:编译、安装、装 skill、导入并验证凭据
+setup:
+	BINDIR=$(BINDIR) bash scripts/setup.sh
 
 build:
 	CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o $(BINARY) ./cmd/slackctl/
 
 install: build
-	cp $(BINARY) $(GOPATH)/bin/ 2>/dev/null || cp $(BINARY) /usr/local/bin/
+	mkdir -p $(BINDIR) && cp $(BINARY) $(BINDIR)/$(BINARY)
+	@echo "installed -> $(BINDIR)/$(BINARY)"
+
+uninstall:
+	rm -f $(BINDIR)/$(BINARY)
 
 # Cross-compile a binary for every platform in $(PLATFORMS) into $(DIST)/.
 # Windows builds get a .exe suffix; each binary is named slackctl_<os>_<arch>.

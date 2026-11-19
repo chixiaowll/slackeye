@@ -13,30 +13,25 @@
 - **实时监听**:`listen` 走 RTM websocket,按行输出 JSON,断线自动重连
 - **JSON 输出**,面向 Agent 调用
 
-## 安装
+## 安装(一条命令)
 
-仓库是私有的,`go install` 前需要让 Go 走 git 认证拉取:
-
-```bash
-go env -w GOPRIVATE=github.com/chixiaowll/*
-go install github.com/chixiaowll/slackctl/cmd/slackctl@latest
-```
-
-或者源码构建:
+前提:装了 Go 1.25+,并且 Slack 桌面端(或浏览器里的 Slack)已登录。
 
 ```bash
-make build     # 当前平台
-make cross     # 交叉编译全部平台到 dist/
-make test
+git clone https://github.com/chixiaowll/slackctl && cd slackctl
+make setup
 ```
+
+`make setup` 会依次:编译 → 安装到 `~/.local/bin`(`BINDIR=...` 可改)→ 安装 agent skill → 导入并验证 Slack 凭据。可重复执行,升级也用它。macOS 可能弹出钥匙串授权,点「允许」。
+
+凭据不用手动管:第一次使用时自动从桌面端 / Chrome / Brave / Firefox 导入;token 过期时自动重新导入并重试。
+
+其它 make 目标:`make build`、`make install`、`make uninstall`、`make test`、`make cross`(交叉编译全部平台到 `dist/`)。
 
 ## 快速开始
 
 ```bash
-slackctl auth import-desktop     # 从 Slack 桌面端导入(推荐)
-slackctl auth import-chrome      # 或从浏览器导入:chrome / brave / firefox
-slackctl auth test               # 验证
-
+slackctl auth whoami             # 看已导入的工作区
 slackctl message unread          # 看未读
 slackctl message list general --limit 20
 slackctl search messages "部署 失败"

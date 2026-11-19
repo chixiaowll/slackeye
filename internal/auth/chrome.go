@@ -226,7 +226,6 @@ func extractCookieDFromChromiumProfile(profileDir string, passwordsFor func(pref
 	return ""
 }
 
-
 // --- AppleScript fallback (macOS only) ---
 
 var teamJSONPaths = []string{

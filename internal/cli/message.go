@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/spf13/cobra"
 	"github.com/chixiaowll/slackctl/internal/auth"
 	islack "github.com/chixiaowll/slackctl/internal/slack"
+	"github.com/spf13/cobra"
 )
 
 func newMessageCmd() *cobra.Command {
@@ -339,4 +339,3 @@ func newMessageSavedCmd() *cobra.Command {
 func normalizeEmoji(s string) string {
 	return strings.Trim(s, ":")
 }
-

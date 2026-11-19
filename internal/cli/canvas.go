@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/spf13/cobra"
 	"github.com/chixiaowll/slackctl/internal/auth"
 	islack "github.com/chixiaowll/slackctl/internal/slack"
+	"github.com/spf13/cobra"
 )
 
 var canvasIDRe = regexp.MustCompile(`^F[A-Z0-9]{8,}$`)

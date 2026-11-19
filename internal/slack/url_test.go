@@ -4,13 +4,13 @@ import "testing"
 
 func TestParseMessageURL(t *testing.T) {
 	tests := []struct {
-		name      string
-		input     string
-		wantHost  string
-		wantCh    string
-		wantTS    string
-		wantThTS  string
-		wantErr   bool
+		name     string
+		input    string
+		wantHost string
+		wantCh   string
+		wantTS   string
+		wantThTS string
+		wantErr  bool
 	}{
 		{
 			name:     "standard message URL",

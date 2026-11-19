@@ -52,7 +52,7 @@ func (c *Client) FetchMessage(channelID, ts string) (*MessageSummary, error) {
 		"channel":   channelID,
 		"latest":    ts,
 		"limit":     "1",
-		"inclusive":  "true",
+		"inclusive": "true",
 	})
 	if err != nil {
 		return nil, err

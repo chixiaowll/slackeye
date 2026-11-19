@@ -85,4 +85,3 @@ func dedupeStrings(in []string) []string {
 // crypto_other.go provides a stub for non-Windows builds. localStateDir is the
 // directory containing the browser's "Local State" file (the Slack data dir, or
 // the Chrome "User Data" dir).
-

@@ -19,23 +19,23 @@ import (
 // Desktop uses Electron UA; browsers use Chrome UA.
 var headerProfiles = map[AuthSource]headerProfile{
 	SourceDesktop: {
-		UserAgent:    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Slack/4.49.75 Chrome/146.0.7680.72 Electron/41.0.1 Safari/537.36",
-		SecChUa:      `"Chromium";v="146", "Not)A;Brand";v="99", "Electron";v="41"`,
+		UserAgent:     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Slack/4.49.75 Chrome/146.0.7680.72 Electron/41.0.1 Safari/537.36",
+		SecChUa:       `"Chromium";v="146", "Not)A;Brand";v="99", "Electron";v="41"`,
 		SecChPlatform: `"macOS"`,
 	},
 	SourceChrome: {
-		UserAgent:    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
-		SecChUa:      `"Chromium";v="136", "Not-A.Brand";v="24", "Google Chrome";v="136"`,
+		UserAgent:     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
+		SecChUa:       `"Chromium";v="136", "Not-A.Brand";v="24", "Google Chrome";v="136"`,
 		SecChPlatform: `"macOS"`,
 	},
 	SourceFirefox: {
-		UserAgent:    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:138.0) Gecko/20100101 Firefox/138.0",
-		SecChUa:      "", // Firefox doesn't send sec-ch-ua
+		UserAgent:     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:138.0) Gecko/20100101 Firefox/138.0",
+		SecChUa:       "", // Firefox doesn't send sec-ch-ua
 		SecChPlatform: "",
 	},
 	SourceBrave: {
-		UserAgent:    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
-		SecChUa:      `"Chromium";v="136", "Not-A.Brand";v="24", "Brave";v="136"`,
+		UserAgent:     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36",
+		SecChUa:       `"Chromium";v="136", "Not-A.Brand";v="24", "Brave";v="136"`,
 		SecChPlatform: `"macOS"`,
 	},
 }

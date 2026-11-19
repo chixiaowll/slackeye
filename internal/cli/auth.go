@@ -6,9 +6,9 @@ import (
 	"net/url"
 	"os"
 
-	"github.com/spf13/cobra"
 	"github.com/chixiaowll/slackctl/internal/auth"
 	"github.com/chixiaowll/slackctl/internal/slack"
+	"github.com/spf13/cobra"
 )
 
 func newAuthCmd() *cobra.Command {

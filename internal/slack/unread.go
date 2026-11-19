@@ -101,4 +101,3 @@ func (c *Client) FetchUnreadMessages(channelID string, maxMessages int) ([]Messa
 	}
 	return messages, nil
 }
-

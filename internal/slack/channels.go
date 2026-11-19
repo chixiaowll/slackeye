@@ -8,13 +8,13 @@ import (
 
 // Channel represents a Slack conversation summary.
 type Channel struct {
-	ID      string `json:"id"`
-	Name    string `json:"name,omitempty"`
-	IsDM    bool   `json:"is_im,omitempty"`
-	IsMPIM  bool   `json:"is_mpim,omitempty"`
-	Topic   string `json:"topic,omitempty"`
-	Purpose string `json:"purpose,omitempty"`
-	NumMembers int `json:"num_members,omitempty"`
+	ID         string `json:"id"`
+	Name       string `json:"name,omitempty"`
+	IsDM       bool   `json:"is_im,omitempty"`
+	IsMPIM     bool   `json:"is_mpim,omitempty"`
+	Topic      string `json:"topic,omitempty"`
+	Purpose    string `json:"purpose,omitempty"`
+	NumMembers int    `json:"num_members,omitempty"`
 }
 
 // ResolveChannelID resolves a channel name or ID to a channel ID.

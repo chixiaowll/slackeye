@@ -68,3 +68,35 @@ func (c *Client) ConversationIsMPIM(channelID string) (bool, error) {
 	isMPIM, _ := ch["is_mpim"].(bool)
 	return isMPIM, nil
 }
+
+// UserDisplayName returns the name Slack shows for a user: profile display
+// name, then real name, then handle.
+func (c *Client) UserDisplayName(userID string) (string, error) {
+	u, err := c.getUserByID(userID)
+	if err != nil {
+		return "", err
+	}
+	for _, n := range []string{u.DisplayName, u.RealName, u.Name} {
+		if n != "" {
+			return n, nil
+		}
+	}
+	return "", nil
+}
+
+// ConversationName returns a channel's name without "#". DMs and group DMs
+// have no meaningful name and return "".
+func (c *Client) ConversationName(channelID string) (string, error) {
+	resp, err := c.API("conversations.info", map[string]string{"channel": channelID})
+	if err != nil {
+		return "", err
+	}
+	ch := toRecord(resp["channel"])
+	if isIM, _ := ch["is_im"].(bool); isIM {
+		return "", nil
+	}
+	if isMPIM, _ := ch["is_mpim"].(bool); isMPIM {
+		return "", nil
+	}
+	return stringVal(ch, "name"), nil
+}

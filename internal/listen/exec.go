@@ -105,6 +105,9 @@ func EventEnv(line []byte) []string {
 		ThreadTS  string `json:"thread_ts"`
 		Text      string `json:"text"`
 		Permalink string `json:"permalink"`
+		UserName  string `json:"user_name"`
+		ChanName  string `json:"channel_name"`
+		TextPlain string `json:"text_plain"`
 		IsDM      bool   `json:"is_dm"`
 		IsMention bool   `json:"is_mention"`
 		FromSelf  bool   `json:"from_self"`
@@ -131,6 +134,9 @@ func EventEnv(line []byte) []string {
 		"SLACK_THREAD_TS=" + f.ThreadTS,
 		"SLACK_TEXT=" + f.Text,
 		"SLACK_PERMALINK=" + f.Permalink,
+		"SLACK_USER_NAME=" + f.UserName,
+		"SLACK_CHANNEL_NAME=" + f.ChanName,
+		"SLACK_TEXT_PLAIN=" + f.TextPlain,
 		"SLACK_IS_DM=" + strconv.FormatBool(f.IsDM),
 		"SLACK_IS_MENTION=" + strconv.FormatBool(f.IsMention),
 		"SLACK_FROM_SELF=" + strconv.FormatBool(f.FromSelf),

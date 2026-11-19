@@ -56,6 +56,7 @@ type Listener struct {
 
 	permalinkBase string            // workspace URL for Record.Permalink
 	hook          func(line []byte) // called with every emitted line
+	names         *names            // nil = no name resolution
 
 	self       slack.RTMInfo
 	everHello  bool
@@ -105,6 +106,44 @@ func (l *Listener) SetPermalinkBase(workspaceURL string) {
 // trailing newline) after it has been written to stdout. fn runs on the
 // writer goroutine and must not block.
 func (l *Listener) SetHook(fn func(line []byte)) { l.hook = fn }
+
+// SetResolveNames turns on user_name / channel_name / text_plain for message
+// lines. It needs a Connector that implements NameResolver; otherwise it is a
+// no-op.
+func (l *Listener) SetResolveNames(on bool) {
+	r, ok := l.conn.(NameResolver)
+	if !on || !ok {
+		l.names = nil
+		return
+	}
+	l.names = &names{
+		r:        r,
+		call:     l.callCtx,
+		logf:     l.logf,
+		users:    map[string]string{},
+		channels: map[string]string{},
+	}
+}
+
+// callCtx runs a Slack lookup but returns as soon as Run is cancelled; the
+// Slack client has no context and may sleep on rate limits.
+func (l *Listener) callCtx(fn func() (string, error)) (string, error) {
+	type result struct {
+		v   string
+		err error
+	}
+	done := make(chan result, 1)
+	go func() {
+		v, err := fn()
+		done <- result{v, err}
+	}()
+	select {
+	case r := <-done:
+		return r.v, r.err
+	case <-l.ctx.Done():
+		return "", l.ctx.Err()
+	}
+}
 
 // SetPingInterval overrides the keepalive interval (mainly for tests).
 func (l *Listener) SetPingInterval(d time.Duration) { l.pingInterval = d }
@@ -340,6 +379,9 @@ func (l *Listener) write(it outItem) error {
 		}
 		if rec, ok := selected.(Record); ok {
 			rec.Permalink = Permalink(l.permalinkBase, rec)
+			if l.names != nil {
+				l.names.enrich(&rec, botName(*it.ev))
+			}
 			selected = rec
 		}
 		line = selected
@@ -458,4 +500,12 @@ func sleepCtx(ctx context.Context, d time.Duration) {
 	case <-ctx.Done():
 	case <-t.C:
 	}
+}
+
+// botName is the display name a bot message carries itself.
+func botName(ev RawEvent) string {
+	if ev.Message != nil && ev.Message.Username != "" {
+		return ev.Message.Username
+	}
+	return ev.Username
 }

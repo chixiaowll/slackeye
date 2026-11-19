@@ -22,6 +22,7 @@ func newListenCmd() *cobra.Command {
 		allSubtypes   bool
 		execCmd       string
 		execTimeout   time.Duration
+		resolveNames  bool
 	)
 	cmd := &cobra.Command{
 		Use:   "listen",
@@ -35,12 +36,16 @@ non-zero exit). Enterprise Grid org-level sessions are not supported: Slack
 refuses rtm.connect there (enterprise_is_restricted). Read-only: never sends
 messages, marks read, or reacts.
 
-Message lines carry a "permalink" to open the message in Slack.
+Message lines carry a "permalink" to open the message in Slack, and (unless
+--resolve-names=false) "user_name", "channel_name" (not for DMs) and
+"text_plain" (text with <@U…>, <#C…>, links rendered readable). Names are
+looked up once per ID and cached; a failed lookup just omits the field.
 
 --exec runs a shell command for every emitted line (control lines included),
 one at a time in order. The line is on the command's stdin; common fields are
 also in env vars: SLACK_EVENT_TYPE, SLACK_SUBTYPE, SLACK_CHANNEL, SLACK_USER,
-SLACK_TS, SLACK_THREAD_TS, SLACK_TEXT, SLACK_PERMALINK, SLACK_IS_DM,
+SLACK_TS, SLACK_THREAD_TS, SLACK_TEXT, SLACK_TEXT_PLAIN, SLACK_PERMALINK,
+SLACK_USER_NAME, SLACK_CHANNEL_NAME, SLACK_IS_DM,
 SLACK_IS_MENTION, SLACK_FROM_SELF, SLACK_ERROR. The command's output goes to
 stderr; stdout stays JSON Lines. Example:
 
@@ -65,6 +70,7 @@ stderr; stdout stays JSON Lines. Example:
 			defer stop()
 			l := listen.NewListener(client, filter, os.Stdout, os.Stderr)
 			l.SetPermalinkBase(client.WorkspaceURL())
+			l.SetResolveNames(resolveNames)
 			if execCmd != "" {
 				ex := listen.NewExecutor(execCmd, execTimeout, os.Stderr)
 				defer ex.Close()
@@ -79,6 +85,8 @@ stderr; stdout stays JSON Lines. Example:
 	cmd.Flags().BoolVar(&includeBots, "include-bots", true, "Include bot messages")
 	cmd.Flags().BoolVar(&allSubtypes, "all-subtypes", false,
 		"Also emit message_changed / message_deleted / join etc.")
+	cmd.Flags().BoolVar(&resolveNames, "resolve-names", true,
+		"Add user_name / channel_name / text_plain to message lines")
 	cmd.Flags().StringVar(&execCmd, "exec", "",
 		"Shell command to run for each emitted line (line on stdin, fields in SLACK_* env vars)")
 	cmd.Flags().DurationVar(&execTimeout, "exec-timeout", time.Minute, "Kill an --exec command after this long")

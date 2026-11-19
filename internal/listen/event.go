@@ -20,6 +20,7 @@ type RawEvent struct {
 	ThreadTS string          `json:"thread_ts"`
 	User     json.RawMessage `json:"user"` // string for messages, object for user_change
 	BotID    string          `json:"bot_id"`
+	Username string          `json:"username"` // bot display name
 	Text     string          `json:"text"`
 	EventTS  string          `json:"event_ts"`
 	IsMPIM   *bool           `json:"is_mpim"`
@@ -79,19 +80,24 @@ func idFromRaw(raw json.RawMessage) string {
 
 // Record is one emitted JSON line.
 type Record struct {
-	Type      string `json:"type"`
-	Subtype   string `json:"subtype,omitempty"`
-	Channel   string `json:"channel,omitempty"`
-	TS        string `json:"ts,omitempty"`
-	ThreadTS  string `json:"thread_ts,omitempty"`
-	User      string `json:"user,omitempty"`
-	BotID     string `json:"bot_id,omitempty"`
-	Text      string `json:"text,omitempty"`
-	FromSelf  bool   `json:"from_self"`
-	IsMention bool   `json:"is_mention"`
-	IsDM      bool   `json:"is_dm"`
-	EventTS   string `json:"event_ts,omitempty"`
-	DeletedTS string `json:"deleted_ts,omitempty"`
+	Type     string `json:"type"`
+	Subtype  string `json:"subtype,omitempty"`
+	Channel  string `json:"channel,omitempty"`
+	TS       string `json:"ts,omitempty"`
+	ThreadTS string `json:"thread_ts,omitempty"`
+	User     string `json:"user,omitempty"`
+	BotID    string `json:"bot_id,omitempty"`
+	Text     string `json:"text,omitempty"`
+	// Optional, filled when name resolution is on: sender and channel
+	// display names, and Text with mentions/links rendered as plain text.
+	UserName    string `json:"user_name,omitempty"`
+	ChannelName string `json:"channel_name,omitempty"`
+	TextPlain   string `json:"text_plain,omitempty"`
+	FromSelf    bool   `json:"from_self"`
+	IsMention   bool   `json:"is_mention"`
+	IsDM        bool   `json:"is_dm"`
+	EventTS     string `json:"event_ts,omitempty"`
+	DeletedTS   string `json:"deleted_ts,omitempty"`
 	// Permalink opens the message in Slack (built locally, no API call).
 	Permalink string `json:"permalink,omitempty"`
 	// rawJSON keeps Record comparable while still emitting the original JSON.

@@ -31,7 +31,7 @@ slackctl listen --mentions-or-dms \
 - `--exec-timeout`(默认 `1m`)超时会杀掉整个进程组。
 - 命令自己的 stdout/stderr 都写到 slackctl 的 stderr,slackctl 的 stdout 始终只有 JSON。
 - **控制行也会触发 `--exec`**(见下),回调里用 `$SLACK_EVENT_TYPE` 区分。
-- 环境变量:`SLACK_EVENT_TYPE` `SLACK_SUBTYPE` `SLACK_CHANNEL` `SLACK_USER` `SLACK_TS` `SLACK_THREAD_TS` `SLACK_TEXT` `SLACK_PERMALINK` `SLACK_IS_DM` `SLACK_IS_MENTION` `SLACK_FROM_SELF` `SLACK_ERROR`(布尔值是 `true` / `false`)。
+- 环境变量:`SLACK_EVENT_TYPE` `SLACK_SUBTYPE` `SLACK_CHANNEL` `SLACK_USER` `SLACK_USER_NAME` `SLACK_CHANNEL_NAME` `SLACK_TS` `SLACK_THREAD_TS` `SLACK_TEXT` `SLACK_TEXT_PLAIN` `SLACK_PERMALINK` `SLACK_IS_DM` `SLACK_IS_MENTION` `SLACK_FROM_SELF` `SLACK_ERROR`(布尔值是 `true` / `false`)。
 
 ## 过滤参数
 
@@ -41,6 +41,7 @@ slackctl listen --mentions-or-dms \
 | `--types` | `message` | 事件类型,逗号分隔;空字符串 = 全部 |
 | `--include-bots` | `true` | 是否包含机器人消息 |
 | `--all-subtypes` | `false` | 是否包含编辑、删除、进出频道等 |
+| `--resolve-names` | `true` | 是否附加 `user_name` / `channel_name` / `text_plain`(每个 ID 只查一次并缓存) |
 
 过滤都在本地做,Slack 仍会推送账号能看到的全部事件。
 
@@ -62,6 +63,9 @@ slackctl listen --mentions-or-dms \
 | `thread_ts` | 线程根消息的 ts;线程回复才有 |
 | `user` / `bot_id` | 发送者 |
 | `text` | 正文,Slack mrkdwn 原文(`<@U…>` 提及、`<url\|label>` 链接),最长 2000 字 |
+| `user_name` | 可选。发送者显示名(资料里的显示名 → 真实姓名 → 用户名);机器人取其自带名字。查不到时不出现 |
+| `channel_name` | 可选。频道名,不带 `#`;私信 / 群私聊不给 |
+| `text_plain` | 可选。把 `text` 里的 `<@U…>`→`@名字`、`<#C…>`→`#频道`、`<url\|label>`→`label`、`<!here>`→`@here`,并还原 `&lt; &gt; &amp;` |
 | `is_dm` | 私信或群私聊 |
 | `is_mention` | 正文 @了我 |
 | `from_self` | 我自己发的。**注意**:slack-watch 把「我发给自己的私信」当命令处理,接入方别默认丢掉自己的消息 |
@@ -77,6 +81,10 @@ slackctl listen --mentions-or-dms \
 | `_reconnected` | 断线后重连成功;断线期间的消息**不会补发** | 需要的话用 `slackctl message list <channel>` 回填 |
 | `_auth_error` | 凭据失效,且自动重新导入也失败;随后进程以非 0 退出 | 提醒用户登录 Slack 桌面端后重启,**不要自动无限重启** |
 | `_connect_error` | Slack 拒绝连接且重试无用(如用了组织级 URL);随后非 0 退出 | 提示配置问题,不要重启 |
+
+## 升级二进制
+
+`make setup` / `make install` 用「写临时文件再 `mv` 替换」安装,正在运行的 `listen` 不受影响,但**要重启 `listen` 才会用上新版本**。不要用 `cp` 直接覆盖 `~/.local/bin/slackctl`:macOS 上覆盖正在运行的二进制后,新启动的进程会因代码签名失效被 SIGKILL(退出码 137)。
 
 ## 进程生命周期
 

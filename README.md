@@ -65,6 +65,7 @@ slackctl
 | `--mentions-or-dms` | `false` | 只输出私信、群私聊,以及精确 @你 的消息 |
 | `--include-bots` | `true` | 是否包含 bot 消息 |
 | `--all-subtypes` | `false` | 同时输出编辑、删除、进出频道等子类型 |
+| `--resolve-names` | `true` | 附加 `user_name` / `channel_name` / `text_plain`(提及和链接换成可读文字) |
 | `--exec` | — | 每输出一行执行一次该命令:行内容在 stdin,常用字段在 `SLACK_*` 环境变量 |
 | `--exec-timeout` | `1m` | `--exec` 命令超时后杀掉整个进程组 |
 

@@ -17,7 +17,9 @@ build:
 	CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o $(BINARY) ./cmd/slackctl/
 
 install: build
-	mkdir -p $(BINDIR) && cp $(BINARY) $(BINDIR)/$(BINARY)
+	@# 先拷到临时文件再 mv 原子替换:直接 cp 覆盖正在运行的二进制,
+	@# macOS 会让之后启动的进程因代码签名失效被 SIGKILL。
+	mkdir -p $(BINDIR) && cp $(BINARY) $(BINDIR)/.$(BINARY).new && mv -f $(BINDIR)/.$(BINARY).new $(BINDIR)/$(BINARY)
 	@echo "installed -> $(BINDIR)/$(BINARY)"
 
 uninstall:

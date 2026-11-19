@@ -22,7 +22,10 @@ mkdir -p "${BINDIR}"
 VERSION="$(git -C "${ROOT}" describe --tags --always --dirty 2>/dev/null || echo dev)"
 (cd "${ROOT}" && CGO_ENABLED=0 go build \
   -ldflags "-s -w -X github.com/chixiaowll/slackctl/internal/cli.version=${VERSION}" \
-  -o "${BIN}" ./cmd/slackctl/)
+  -o "${BINDIR}/.slackctl.new" ./cmd/slackctl/)
+# 原子替换:直接覆盖正在运行的二进制(例如 CC Desk 托管的 listen),
+# macOS 会让之后启动的进程因代码签名失效被 SIGKILL。
+mv -f "${BINDIR}/.slackctl.new" "${BIN}"
 "${BIN}" --version
 case ":${PATH}:" in
   *":${BINDIR}:"*) ;;

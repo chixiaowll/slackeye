@@ -26,7 +26,7 @@ description: |
 
 ## Installation
 
-If `slackeye` is not found on `$PATH`, install it (requires Go 1.25+):
+If `slackeye` is not found on `$PATH`, install it (requires Go 1.26+):
 
 ```bash
 go install github.com/chixiaowll/slackeye/cmd/slackeye@latest

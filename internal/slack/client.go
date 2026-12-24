@@ -11,6 +11,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -61,9 +62,22 @@ func includeAttachments() bool {
 	return os.Getenv("SLACKEYE_ATTACHMENTS") != ""
 }
 
+var (
+	secretHeaderRe = regexp.MustCompile(`(?im)^(Cookie|Set-Cookie|Authorization):[^\r\n]*`)
+	secretTokenRe  = regexp.MustCompile(`xox[a-z]-[A-Za-z0-9%/+=._-]+`)
+	secretURLRe    = regexp.MustCompile(`(?i)([?&](?:token|ticket)=)[^&\s"]+`)
+)
+
+// redact strips credentials from debug output, which users paste into bug reports.
+func redact(s string) string {
+	s = secretHeaderRe.ReplaceAllString(s, "$1: [REDACTED]")
+	s = secretURLRe.ReplaceAllString(s, "${1}[REDACTED]")
+	return secretTokenRe.ReplaceAllString(s, "[REDACTED]")
+}
+
 func debugLog(format string, args ...any) {
 	if isDebug() {
-		log.Printf("[DEBUG] "+format, args...)
+		log.Print(redact(fmt.Sprintf("[DEBUG] "+format, args...)))
 	}
 }
 
@@ -72,14 +86,14 @@ func debugRequest(req *http.Request) {
 		return
 	}
 	dump, _ := httputil.DumpRequestOut(req, false)
-	log.Printf("[DEBUG] >>> REQUEST:\n%s", dump)
+	log.Printf("[DEBUG] >>> REQUEST:\n%s", redact(string(dump)))
 }
 
 func debugResponse(resp *http.Response, body []byte) {
 	if !isDebug() {
 		return
 	}
-	bodyPreview := string(body)
+	bodyPreview := redact(string(body))
 	if len(bodyPreview) > 500 {
 		bodyPreview = bodyPreview[:500] + "..."
 	}

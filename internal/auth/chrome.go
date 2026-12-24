@@ -253,7 +253,7 @@ func extractFromChromeAppleScript() *ChromeExtracted {
 		return nil
 	}
 	if !strings.HasPrefix(cookie, "xoxd-") {
-		debugAuth("Chrome AppleScript cookie not xoxd: %q", cookie)
+		debugAuth("Chrome AppleScript cookie not xoxd (len=%d)", len(cookie))
 		return nil
 	}
 	teamsRaw, err := osascript(chromeTeamsScript())

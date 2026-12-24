@@ -15,7 +15,7 @@
 
 ## 安装(一条命令)
 
-前提:装了 Go 1.25+,并且 Slack 桌面端(或浏览器里的 Slack)已登录。
+前提:装了 Go 1.26+,并且 Slack 桌面端(或浏览器里的 Slack)已登录。
 
 ```bash
 git clone https://github.com/chixiaowll/slackeye && cd slackeye
@@ -111,7 +111,13 @@ bash scripts/install-skill.sh   # 装到 ~/.claude/skills 和 ~/.agents/skills
 
 ## 风险提示
 
-本工具使用你的浏览器/桌面端会话凭据调用 Slack 内部 Web API,等同完整登录态;请确认符合所在组织的安全政策。Enterprise Grid 上会话 token 可能数小时内轮换失效,需要重新导入。
+本工具使用你的浏览器/桌面端会话凭据调用 Slack 内部 Web API,等同完整登录态;请确认符合所在组织的安全政策。
+
+这不是 Slack 官方支持的接入方式,可能不符合 [Slack API 条款](https://slack.com/terms-of-service/api)(例如禁止规避其技术措施),账号可能因此受限,使用风险自负。能用官方 Slack App 或 MCP 时优先用官方的。本项目与 Slack 无关。
+
+反馈问题时可以附 `SLACKEYE_DEBUG` 日志:令牌和 cookie 会打码,但**日志里可能有消息内容**,贴出前请自己检查。
+
+Enterprise Grid 上会话 token 可能数小时内轮换失效,需要重新导入。
 
 ## 致谢与许可
 

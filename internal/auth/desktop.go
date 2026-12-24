@@ -170,7 +170,7 @@ func readTeamsFromLevelDBDir(ldbDir string) ([]BrowserTeam, error) {
 func snapshotLevelDB(srcDir string) (string, error) {
 	home, _ := os.UserHomeDir()
 	base := filepath.Join(home, ".config", "agent-slack", "cache", "leveldb-snapshots")
-	if err := os.MkdirAll(base, 0o755); err != nil {
+	if err := os.MkdirAll(base, 0o700); err != nil {
 		return "", err
 	}
 	dest, err := os.MkdirTemp(base, "snap-*")

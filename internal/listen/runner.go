@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -256,6 +257,11 @@ func (l *Listener) session(ctx context.Context, wsURL string, attempt int) sessi
 	})
 	cancelDial()
 	if err != nil {
+		// url.Error prints the full URL, which carries a connection ticket.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
 		res.err = fmt.Errorf("websocket dial: %w", err)
 		return res
 	}

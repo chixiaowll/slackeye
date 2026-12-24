@@ -12,7 +12,7 @@ warn() { printf '\033[33m!! %s\033[0m\n' "$*" >&2; }
 
 step "检查 Go"
 if ! command -v go >/dev/null 2>&1; then
-  warn "没找到 go。先安装 Go 1.25+(macOS: brew install go)再重试。"
+  warn "没找到 go。先安装 Go 1.26+(macOS: brew install go)再重试。"
   exit 1
 fi
 go version
